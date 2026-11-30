@@ -26,7 +26,7 @@ export default function HandoverPage() {
         </div>
         <Link
           href="/home/handover/new"
-          className="flex h-9 items-center rounded-lg bg-[#3370ff] px-4 text-sm font-medium text-white transition hover:bg-[#2b5fe3]"
+          className="flex h-9 items-center rounded-lg bg-[#1A7526] px-4 text-sm font-medium text-white transition hover:bg-[#0B6017]"
         >
           添加项目
         </Link>
