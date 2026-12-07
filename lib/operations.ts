@@ -143,17 +143,21 @@ async function loadDomainTrackings(token: string, userId: number, domain: Domain
   return records.map((r) => parseTracking(domain, r));
 }
 
-// ---------- 60 秒短缓存（首屏提速第二支柱） ----------
-// 每次「我的待办」要拉四张表、客户详情再拉五张表，逐条直打飞书 API 是十几秒的主因之一；
-// 按「用户 + 表 + 字段集」缓存 60 秒，同一会话内翻页/返回列表不再重复拉全量。
-// 权限口径不变：缓存 key 含 userId，数据仍以该用户 token 拉取；
-// 写操作（新建/完成跟进）后主动失效对应表，保证落表后立即可见。
+// ---------- 服务端缓存（首屏提速的核心支柱） ----------
+// 分层设计（2026-12-07 u17 提速方案）：
+// 1. TTL 10 分钟 + stale-while-revalidate：有旧值立即返回（秒开），后台刷新；
+// 2. 进程内每 60 秒后台预热（warmupCache）：用最近登录用户的 token 预拉五张表，
+//    用户进入页面时缓存必然是热的——首屏也是秒开；
+// 3. 写操作后主动失效对应表缓存，落表结果立即可见；
+// 4. 权限口径不变：缓存 key 含 userId，预热只服务于该 token 的用户（单机小团队场景）。
 
-const CACHE_TTL_MS = 60 * 1000;
+const CACHE_TTL_MS = 10 * 60 * 1000;
 
 interface CacheEntry {
   at: number;
   records: BaseRecord[];
+  /** 后台刷新中标记：旧值已返回给用户，刷新完成前不再重复触发 */
+  refreshing?: boolean;
 }
 
 // 全局单例（与 getDb 同款防 dev 模式重复实例化）
@@ -165,9 +169,10 @@ function cacheKey(userId: number, tableId: string, fields: string[]): string {
   return `${userId}|${tableId}|${fields.slice().sort().join(",")}`;
 }
 
-/** 带缓版的 listAllRecords：命中且未过期直接返回，否则拉取后写入缓存。
- * 注意：缓存 key 依赖 userId（数据按用户权限拉取，不能跨用户共享），
- * 所以调用方必须把 userId 传进来。 */
+/** 带缓版的 listAllRecords（stale-while-revalidate）：
+ * - 命中（哪怕已过 TTL）→ 立即返回旧值（页面秒开），同时后台静默刷新；
+ * - 未命中 → 同步拉取。
+ * 注意：缓存 key 依赖 userId（数据按用户权限拉取，不能跨用户共享）。 */
 async function cachedListAll(
   token: string,
   userId: number,
@@ -177,7 +182,24 @@ async function cachedListAll(
 ): Promise<BaseRecord[]> {
   const key = cacheKey(userId, tableId, fields);
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.records;
+
+  if (hit) {
+    const fresh = Date.now() - hit.at < CACHE_TTL_MS;
+    if (fresh) return hit.records;
+    // 旧值先行：立即返回，后台刷新（不阻塞用户）
+    if (!hit.refreshing) {
+      hit.refreshing = true;
+      void listAllRecords(token, appToken, tableId, fields)
+        .then((records) => {
+          cache.set(key, { at: Date.now(), records });
+        })
+        .catch(() => {
+          // 刷新失败保留旧值，下次访问再试
+          if (hit) hit.refreshing = false;
+        });
+    }
+    return hit.records;
+  }
 
   const records = await listAllRecords(token, appToken, tableId, fields);
   cache.set(key, { at: Date.now(), records });
@@ -189,6 +211,49 @@ function invalidateTable(userId: number, tableId: string): void {
   for (const key of Array.from(cache.keys())) {
     if (key.startsWith(`${userId}|${tableId}|`)) cache.delete(key);
   }
+}
+
+// ---------- 后台预热：进程内每 60 秒把五张表缓存拉热 ----------
+// 用「最近登录且 token 未过期」的用户身份预热；用户进页面时缓存必然新鲜，
+// 彻底消掉「每个 TTL 窗口的第一次访问要直打飞书 API」的冷启动延迟。
+// 失败（无可用 token / 网络）静默跳过，下一轮再试，不影响任何请求路径。
+
+const globalForWarmup = globalThis as unknown as { __workbenchOpsWarmup?: NodeJS.Timeout };
+
+/** 启动后台预热定时器（幂等：进程内只挂一次） */
+export function startCacheWarmup(): void {
+  if (globalForWarmup.__workbenchOpsWarmup) return;
+
+  const warmup = async () => {
+    try {
+      const db = getDb();
+      // 最近登录且 token 尚未过期（预热用户与查看用户大概率同一人：单机小团队）
+      const row = db
+        .prepare(
+          `SELECT user_id FROM feishu_user_tokens WHERE expires_at > ? ORDER BY updated_at DESC LIMIT 1`
+        )
+        .get(Date.now() + 60_000) as { user_id: number } | undefined;
+      if (!row) return;
+      const userId = row.user_id;
+      const token = await getUserAccessToken(userId);
+
+      const domains: DomainKey[] = ["target", "risk", "opportunity", "presales"];
+      await Promise.all([
+        ...domains.map((d) =>
+          cachedListAll(token, userId, APP_TOKEN, TRACKING_CONFIG[d].tableId, DOMAIN_FIELDS[d])
+        ),
+        cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS),
+        // 客户列表的 9 列版本一并预热
+        cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS.slice(0, 9)),
+      ]);
+    } catch {
+      // 静默失败：无可用 token/网络问题，下一轮再试
+    }
+  };
+
+  globalForWarmup.__workbenchOpsWarmup = setInterval(() => void warmup(), 60 * 1000);
+  // 启动后立即先跑一轮，服务重启后也能尽快热起来
+  void warmup();
 }
 
 /**

@@ -182,10 +182,17 @@ export async function updateRecord(
 
 // ---------- 单元格取值辅助（读取时把官方结构转为简单值） ----------
 
-/** 文本单元格 → 字符串（兼容 string / 富文本分段数组） */
+/** 文本单元格 → 字符串。
+ * 兼容实测到的全部返回形状（2026-12-07 实测记录）：
+ * - 纯文本 string；
+ * - 富文本分段 [{text,type}]；
+ * - **人员类 lookup 的 {users:[{name}]} 对象**（此前未处理，页面渲染成 [object Object]）；
+ * - 单选类 lookup 的**选项 ID 数组**（如 ["opt46n6LlR"]，仅一个选项时）。
+ */
 export function cellText(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value === "string") return value;
+  if (typeof value === "number") return String(value);
   if (Array.isArray(value)) {
     return value
       .map((seg) => {
@@ -197,6 +204,22 @@ export function cellText(value: unknown): string | null {
         return "";
       })
       .join("");
+  }
+  if (typeof value === "object") {
+    // 人员字段（lookup/人员列）：{users:[{name}]} 或 {users:[{en_name}]}
+    const users = (value as { users?: unknown }).users;
+    if (Array.isArray(users) && users.length > 0) {
+      const first = users[0] as { name?: unknown; en_name?: unknown } | undefined;
+      if (first) {
+        const n = first.name ?? first.en_name;
+        if (typeof n === "string" && n) return n;
+      }
+      return null;
+    }
+    // 兜底：链接对象等（提取 text 字段）
+    const t = (value as { text?: unknown }).text;
+    if (typeof t === "string") return t;
+    return null;
   }
   return String(value);
 }
