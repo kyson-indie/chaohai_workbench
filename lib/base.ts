@@ -74,14 +74,19 @@ interface ListResp {
   total?: number;
 }
 
-/** 统一的 OpenAPI 请求封装：非 0 code 一律抛 BaseApiError */
+/** 统一的 OpenAPI 请求封装：非 0 code 一律抛 BaseApiError。
+ * query 参数统一在 baseRequest 内拼接（含 user_id_type），调用方传的 path 不带任何 query，
+ * 从根源避免「? 与 & 混用」导致的参数污染（曾出现 page_size=500?user_id_type=... 的 9499 错误）。
+ */
 async function baseRequest<TData>(
   token: string,
   method: "GET" | "POST" | "PUT",
   path: string,
+  query: Record<string, string> = {},
   body?: unknown
 ): Promise<TData> {
-  const resp = await fetch(`${OPEN_BASE}${path}?user_id_type=open_id`, {
+  const params = new URLSearchParams({ user_id_type: "open_id", ...query });
+  const resp = await fetch(`${OPEN_BASE}${path}?${params.toString()}`, {
     method,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -110,15 +115,16 @@ export async function listAllRecords(
   const records: BaseRecord[] = [];
   let pageToken: string | undefined;
   do {
-    const params = new URLSearchParams({ page_size: "500" });
-    if (pageToken) params.set("page_token", pageToken);
+    const query: Record<string, string> = { page_size: "500" };
+    if (pageToken) query.page_token = pageToken;
     if (fieldNames && fieldNames.length > 0) {
-      params.set("field_names", JSON.stringify(fieldNames));
+      query.field_names = JSON.stringify(fieldNames);
     }
     const data = await baseRequest<ListResp>(
       token,
       "GET",
-      `/open-apis/bitable/v1/apps/${appToken}/tables/${tableId}/records?${params.toString()}`
+      `/open-apis/bitable/v1/apps/${appToken}/tables/${tableId}/records`,
+      query
     );
     records.push(...(data.items ?? []));
     pageToken = data.page_token;
@@ -137,6 +143,7 @@ export async function createRecord(
     token,
     "POST",
     `/open-apis/bitable/v1/apps/${appToken}/tables/${tableId}/records`,
+    {},
     { fields }
   );
   const recordId = data.record?.record_id;
@@ -156,6 +163,7 @@ export async function updateRecord(
     token,
     "PUT",
     `/open-apis/bitable/v1/apps/${appToken}/tables/${tableId}/records/${recordId}`,
+    {},
     { fields }
   );
 }
