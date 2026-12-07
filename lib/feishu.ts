@@ -25,13 +25,18 @@ export function getFeishuEnv(): { appId: string; appSecret: string; redirectUri:
   return { appId, appSecret, redirectUri: `${baseUrl}/api/auth/callback/feishu` };
 }
 
-/** 生成跳转飞书授权页的地址 */
+/** 生成跳转飞书授权页的地址
+ * scope 必须显式携带 offline_access（飞书官方要求）：
+ * 仅在后台开通 offline_access 权限是不够的，授权链接不带它就不下发 refresh_token，
+ * 用户_access_token 过期（约 2 小时）后只能重新登录。带上后可获得 30 天刷新凭证。
+ */
 export function buildAuthorizeUrl(state: string): string {
   const { appId, redirectUri } = getFeishuEnv();
   const params = new URLSearchParams({
     client_id: appId,
     redirect_uri: redirectUri,
     state,
+    scope: "offline_access",
   });
   return `${AUTHORIZE_URL}?${params.toString()}`;
 }
