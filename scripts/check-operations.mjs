@@ -13,7 +13,16 @@ import path from "node:path";
 
 const OPEN_BASE = "https://open.feishu.cn";
 const APP_TOKEN = "CBdqbrKKBamt68smWFncxpdjnHg";
-const TABLE_22 = "tblYS45f3U3JYYt1"; // 2.2风险-跟进
+// 客户主档 + 四张跟进表（运营板块一期依赖的全部表）
+const TABLES = [
+  { name: "客户首页", id: "tbl0bpk1ADhzOr2m" },
+  { name: "1.2服务-计划", id: "tblME5feXppl3xss" },
+  { name: "2.2风险-跟进", id: "tblYS45f3U3JYYt1" },
+  { name: "3.2机会-跟进", id: "tblIWBQZ3O1rYDLg" },
+  { name: "4.1售前-跟进", id: "tblH1rgXtzXEq9e0" },
+];
+// 写链路测试用风险跟进表（字段带 * 的代表格式）
+const RW_TABLE = TABLES[2];
 
 const DATA_DIR = process.env.WORKBENCH_DATA_DIR ?? path.join(process.cwd(), "data");
 const db = new Database(path.join(DATA_DIR, "workbench.db"), { readonly: true });
@@ -51,15 +60,16 @@ async function call(method, apiPath, query = {}, body) {
 }
 
 async function main() {
-  // 1. 列记录（运营页首屏依赖；曾在此步报 9499 参数污染）
-  const listJson = await call("GET", `/open-apis/bitable/v1/apps/${APP_TOKEN}/tables/${TABLE_22}/records`, {
-    page_size: "500",
-  });
-  assert("列记录（2.2风险-跟进）", listJson.code === 0, `code=${listJson.code} msg=${listJson.msg ?? ""}`);
-  if (listJson.code !== 0) return;
+  // 1. 列记录：五张表全部验证（运营页首屏依赖；曾报 9499 参数污染 / 1254607 数据未就绪）
+  for (const t of TABLES) {
+    const json = await call("GET", `/open-apis/bitable/v1/apps/${APP_TOKEN}/tables/${t.id}/records`, {
+      page_size: "500",
+    });
+    assert(`列记录（${t.name}）`, json.code === 0, `code=${json.code} msg=${json.msg ?? ""}`);
+  }
 
-  // 2. 新增一条测试记录（写权限验证）
-  const createJson = await call("POST", `/open-apis/bitable/v1/apps/${APP_TOKEN}/tables/${TABLE_22}/records`, {}, {
+  // 2. 新增一条测试记录（写权限验证，风险跟进表）
+  const createJson = await call("POST", `/open-apis/bitable/v1/apps/${APP_TOKEN}/tables/${RW_TABLE.id}/records`, {}, {
     fields: {
       "计划*": "CodeM 冒烟脚本测试记录（验证后自动删除）",
       "预计完成*": Date.now() + 86400000,
@@ -71,13 +81,13 @@ async function main() {
   if (createJson.code !== 0 || !recordId) return;
 
   // 3. 更新该记录（完成跟进依赖的写路径）
-  const updateJson = await call("PUT", `/open-apis/bitable/v1/apps/${APP_TOKEN}/tables/${TABLE_22}/records/${recordId}`, {}, {
+  const updateJson = await call("PUT", `/open-apis/bitable/v1/apps/${APP_TOKEN}/tables/${RW_TABLE.id}/records/${recordId}`, {}, {
     fields: { 状态: "完成", "成果*": "冒烟脚本验证写入" },
   });
   assert("更新记录", updateJson.code === 0, `code=${updateJson.code}`);
 
   // 4. 删除测试记录（清理）
-  const delJson = await call("DELETE", `/open-apis/bitable/v1/apps/${APP_TOKEN}/tables/${TABLE_22}/records/${recordId}`);
+  const delJson = await call("DELETE", `/open-apis/bitable/v1/apps/${APP_TOKEN}/tables/${RW_TABLE.id}/records/${recordId}`);
   assert("删除测试记录（清理）", delJson.code === 0, `code=${delJson.code}`);
 }
 

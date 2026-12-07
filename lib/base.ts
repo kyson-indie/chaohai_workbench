@@ -77,7 +77,11 @@ interface ListResp {
 /** 统一的 OpenAPI 请求封装：非 0 code 一律抛 BaseApiError。
  * query 参数统一在 baseRequest 内拼接（含 user_id_type），调用方传的 path 不带任何 query，
  * 从根源避免「? 与 & 混用」导致的参数污染（曾出现 page_size=500?user_id_type=... 的 9499 错误）。
+ * 对瞬时错误（1254607 Data not ready / 1254291 并发冲突）自动退避重试，最多 3 次。
  */
+const RETRYABLE_CODES = new Set([1254607, 1254291]);
+const RETRY_DELAYS_MS = [500, 1500, 4000];
+
 async function baseRequest<TData>(
   token: string,
   method: "GET" | "POST" | "PUT",
@@ -86,23 +90,31 @@ async function baseRequest<TData>(
   body?: unknown
 ): Promise<TData> {
   const params = new URLSearchParams({ user_id_type: "open_id", ...query });
-  const resp = await fetch(`${OPEN_BASE}${path}?${params.toString()}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
-  const json = (await resp.json()) as { code?: number; msg?: string; data?: TData };
-  if (json.code !== 0 || json.data === undefined) {
+  const url = `${OPEN_BASE}${path}?${params.toString()}`;
+
+  for (let attempt = 0; ; attempt++) {
+    const resp = await fetch(url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+    const json = (await resp.json()) as { code?: number; msg?: string; data?: TData };
+    if (json.code === 0 && json.data !== undefined) return json.data;
+
+    // 瞬时错误：退避后重试（1254607 数据未就绪、1254291 并发写冲突）
+    if (json.code !== undefined && RETRYABLE_CODES.has(json.code) && attempt < RETRY_DELAYS_MS.length) {
+      await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
+      continue;
+    }
     throw new BaseApiError(
       `多维表格接口失败（${json.code ?? resp.status}）：${json.msg ?? "未知错误"}`,
       json.code
     );
   }
-  return json.data;
 }
 
 /** 分页拉全量记录（单表最多几万条，本场景每表 ≤ 500，一页即完） */

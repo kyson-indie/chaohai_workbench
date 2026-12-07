@@ -26,27 +26,43 @@ import {
 
 const APP_TOKEN = "CBdqbrKKBamt68smWFncxpdjnHg";
 
-/** 四个业务域：跟进表 + 事项关联字段名（写入新建跟进时自动带上） */
+/** 四个业务域的表与字段映射（各表字段名不同，全部来自 2026-12-07 真实 field-list 核对） */
 export const TRACKING_CONFIG = {
   target: {
     label: "服务目标",
     tableId: "tblME5feXppl3xss", // 1.2服务-计划
     itemField: "服务目标*", // 关联到 1.1目标
+    planField: "计划*",
+    dueField: "预计完成*",
+    resultField: "成果*",
+    customerField: "客户简称", // lookup 自 1.1目标
   },
   risk: {
     label: "风险",
     tableId: "tblYS45f3U3JYYt1", // 2.2风险-跟进
     itemField: "风险", // 关联到 2.1风险
+    planField: "计划*",
+    dueField: "预计完成*",
+    resultField: "成果*",
+    customerField: "客户", // lookup 自 2.1风险
   },
   opportunity: {
     label: "机会",
     tableId: "tblIWBQZ3O1rYDLg", // 3.2机会-跟进
     itemField: "机会", // 关联到 3.1机会
+    planField: "计划*",
+    dueField: "预计完成*",
+    resultField: "成果*",
+    customerField: "客户", // lookup 自 3.1机会
   },
   presales: {
     label: "售前跟进",
-    tableId: "tblH1rgXtzXEq9e0", // 4.1售前-跟进
+    tableId: "tblH1rgXtzXEq9e0", // 4.1售前-跟进（字段不带 *）
     itemField: "售前信息", // 关联到 📜 售前首页
+    planField: "计划",
+    dueField: "预计完成",
+    resultField: "成果",
+    customerField: "客户简称", // lookup 自 📜 售前首页
   },
 } as const;
 
@@ -89,7 +105,7 @@ export interface CustomerCard {
   updatedAt: string | null;
 }
 
-/** 从跟进表一行解析出统一条目 */
+/** 从跟进表一行解析出统一条目（字段名按 TRACKING_CONFIG 各域差异映射） */
 function parseTracking(domain: DomainKey, rec: BaseRecord): TrackingItem {
   const cfg = TRACKING_CONFIG[domain];
   const f = rec.fields;
@@ -97,13 +113,13 @@ function parseTracking(domain: DomainKey, rec: BaseRecord): TrackingItem {
     domain,
     domainLabel: cfg.label,
     recordId: rec.record_id,
-    plan: cellText(f["计划*"] ?? f["计划"]),
-    dueDate: cellDate(f["预计完成*"] ?? f["预计完成"]),
+    plan: cellText(f[cfg.planField]),
+    dueDate: cellDate(f[cfg.dueField]),
     ownerName: cellText(f["负责人-计算"]),
     status: cellText(f["状态"]),
-    result: cellText(f["成果*"] ?? f["成果"]),
+    result: cellText(f[cfg.resultField]),
     itemRecordId: cellLinkIds(f[cfg.itemField])[0] ?? null,
-    customerName: cellText(f["客户"]),
+    customerName: cellText(f[cfg.customerField]),
     csmName: cellText(f["CSM"]),
   };
 }
@@ -257,9 +273,8 @@ export async function createTracking(params: {
   const token = await getUserAccessToken(params.userId);
   const cfg = TRACKING_CONFIG[params.domain];
   const fields: Record<string, unknown> = {
-    // 目标/风险/机会表字段名带 *，售前表不带
-    [params.domain === "presales" ? "计划" : "计划*"]: params.plan,
-    [params.domain === "presales" ? "预计完成" : "预计完成*"]: dateToTimestamp(params.dueDate),
+    [cfg.planField]: params.plan,
+    [cfg.dueField]: dateToTimestamp(params.dueDate),
     [cfg.itemField]: [{ record_id: params.itemRecordId }],
   };
   if (params.ownerOpenId) fields["负责人"] = [{ id: params.ownerOpenId }];
@@ -278,13 +293,12 @@ export async function settleTracking(params: {
   statusNote?: string;
 }): Promise<void> {
   const token = await getUserAccessToken(params.userId);
+  const cfg = TRACKING_CONFIG[params.domain];
   const fields: Record<string, unknown> = {
     状态: params.status,
   };
-  if (params.result) {
-    fields[params.domain === "presales" ? "成果" : "成果*"] = params.result;
-  }
+  if (params.result) fields[cfg.resultField] = params.result;
   if (params.statusNote) fields["状态说明"] = params.statusNote;
 
-  await updateRecord(token, APP_TOKEN, TRACKING_CONFIG[params.domain].tableId, params.recordId, fields);
+  await updateRecord(token, APP_TOKEN, cfg.tableId, params.recordId, fields);
 }

@@ -112,15 +112,18 @@ export default function CustomerDetailPage() {
     setCreating(true);
     setCreateError(null);
     try {
-      // 关联事项：取该域页签里第一条事项的 recordId；没有事项则不允许新建（表格要求关联）
-      const firstItem = (data?.domains[tab] ?? []).find((t) => t.itemRecordId !== null);
-      // 注意 TrackingItem 缺 itemRecordId 字段（接口未返回），见下方 render 处理
+      // 关联事项：取该域页签里第一条记录的「事项 record_id」（itemRecordId 来自事项表，
+      // 与跟进记录自身 recordId 不同；写错会把跟进挂到错误的事项上）
+      const firstItem = (data?.domains[tab] ?? []).find((t) => t.itemRecordId);
+      if (!firstItem?.itemRecordId) {
+        throw new Error("该客户在此域还没有事项记录（表格中先创建对应事项），暂时无法新建跟进");
+      }
       const res = await fetch("/api/operations/tracking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           domain: tab,
-          itemRecordId: firstItem?.recordId ?? null,
+          itemRecordId: firstItem.itemRecordId,
           plan: newForm.plan,
           dueDate: newForm.dueDate,
           note: newForm.note || undefined,
