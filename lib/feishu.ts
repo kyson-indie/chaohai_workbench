@@ -26,9 +26,10 @@ export function getFeishuEnv(): { appId: string; appSecret: string; redirectUri:
 }
 
 /** 生成跳转飞书授权页的地址
- * scope 必须显式携带 offline_access（飞书官方要求）：
- * 仅在后台开通 offline_access 权限是不够的，授权链接不带它就不下发 refresh_token，
- * 用户_access_token 过期（约 2 小时）后只能重新登录。带上后可获得 30 天刷新凭证。
+ * scope 显式携带（OAuth scope 参数会把 token 权限缩减为仅列出的项，不传则默认全部已开通权限）：
+ * - offline_access：下发 refresh_token（飞书官方要求：仅后台开通权限不够，授权链接必须显式声明）
+ * - bitable:app：多维表格读写（运营板块以用户身份读写《潮海-客户盘点》）
+ * 多个 scope 用空格分隔；URLSearchParams 会自动编码空格。
  */
 export function buildAuthorizeUrl(state: string): string {
   const { appId, redirectUri } = getFeishuEnv();
@@ -36,7 +37,7 @@ export function buildAuthorizeUrl(state: string): string {
     client_id: appId,
     redirect_uri: redirectUri,
     state,
-    scope: "offline_access",
+    scope: "offline_access bitable:app",
   });
   return `${AUTHORIZE_URL}?${params.toString()}`;
 }
