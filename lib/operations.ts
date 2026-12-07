@@ -256,6 +256,24 @@ export function startCacheWarmup(): void {
   void warmup();
 }
 
+/** ARR金额区间 lookup 的选项 ID → 显示名映射（实测 2026-12-07）。
+* lookup（type 19）的单元格返回选项 ID 数组（如 ["optpQN1rdh"]），需查表转成可读名。 */
+const ARR_OPTION_NAMES: Record<string, string> = {
+opt46n6LlR: "30w+ | A",
+optpQN1rdh: ">10w | A",
+opthfb9hjU: "10w-30w | B",
+optNQdPWbR: "<10w | C",
+};
+
+/** 选项 ID 数组 → 可读名（ARR金额区间专用；未知 ID 原样显示以便排查） */
+function arrRangeText(value: unknown): string | null {
+if (!Array.isArray(value) || value.length === 0) return null;
+const names = value
+  .map((v) => (typeof v === "string" ? ARR_OPTION_NAMES[v] ?? v : null))
+  .filter((v): v is string => v !== null);
+return names.length ? names.join("、") : null;
+}
+
 /**
  * 「我的待办」：四域合并、负责人=我、状态为空（未完成）。
  * 负责人口径与表格「负责人-计算」公式一致：负责人空则回落 CSM。
@@ -311,7 +329,7 @@ export async function customerList(userId: number): Promise<CustomerCard[]> {
         customerShort: cellText(f["客户"]),
         csmName: cellText(f["CSM"]),
         consultantName: cellText(f["实施"]),
-        arrRange: cellText(f["ARR金额区间"]),
+        arrRange: arrRangeText(f["ARR金额区间"]),
         overallStatus: cellText(f["整体状态"]),
         lastFollowDays: cellText(f["最新跟进"]),
         archiveDocUrl: cellText(f["一客一档"]),
