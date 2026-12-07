@@ -14,13 +14,14 @@ export PATH="/usr/local/node20/bin:$PATH"
 LOCK_FILE=".deploy.lock"
 LOG_TAG="[auto-update $(date '+%F %T')]"
 
-# ---------- 互斥锁：上一次更新还在跑就跳过 ----------
-if [ -f "$LOCK_FILE" ] && kill -0 "$(cat "$LOCK_FILE" 2>/dev/null)" 2>/dev/null; then
+# ---------- 互斥锁：flock 内核级 ----------
+# 进程无论正常退出还是被杀/崩溃，内核都会自动释放锁，不会出现「锁卡死不释放」；
+# 锁文件本身会留在磁盘上，但它只在持有期间有效，空文件不阻塞任何人。
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
   echo "$LOG_TAG 上一次更新仍在进行，跳过"
   exit 0
 fi
-echo $$ >"$LOCK_FILE"
-trap 'rm -f "$LOCK_FILE"' EXIT
 
 # ---------- 1. 拉取远端 main ----------
 git fetch origin main --quiet 2>&1 || { echo "$LOG_TAG git fetch 失败（网络），本次跳过"; exit 0; }

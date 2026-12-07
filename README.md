@@ -2,7 +2,7 @@
 
 ## 部署说明（自动更新机制）
 
-合入 main 后**无需人工部署**：服务器 crontab 每 5 分钟执行 `deploy/auto-update.sh`（拉取 → 构建 → 重启 → 自检），每分钟执行 `deploy/health-check.sh`（服务异常自动拉起）。
+合入 main 后**无需人工部署**：服务器 crontab 每 2 分钟执行 `deploy/auto-update.sh`（拉取 → 构建 → 重启 → 自检），每分钟执行 `deploy/health-check.sh`（服务异常自动拉起）。
 
 验证线上版本：访问 `/api/version`，返回当前运行的 git commit 与构建时间。若更新未生效，先看该接口返回的 commit 是否等于 GitHub main 最新提交，再看服务器上 `.deploy.log`。
 
@@ -10,7 +10,7 @@
 
 每分钟执行 `deploy/deploy-guard.sh`，三层防护：
 
-1. **滞后自愈**：GitHub main 有新提交但线上 `/api/version` 落后超过 3 分钟 → 自动再触发一次 `auto-update.sh`（覆盖构建偶发失败、cron 抖动等场景）；
+1. **滞后自愈**：GitHub main 有新提交但线上 `/api/version` 落后超过 2 分钟 → 自动再触发一次 `auto-update.sh`（覆盖构建偶发失败、cron 抖动等场景）；
 2. **飞书告警**：自愈后仍不一致 → 向 `deploy/.alert-webhook` 里配置的飞书群机器人 webhook 发告警（每天最多一条，不轰炸）。**部署完新环境后记得把群机器人 webhook 地址写进该文件（仅第一行）**；
 3. **未推送提醒**：服务器上有已提交未 push 的 commit（线上领先远端）→ 当天提醒一次尽快推送。
 
