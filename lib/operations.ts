@@ -124,10 +124,70 @@ function parseTracking(domain: DomainKey, rec: BaseRecord): TrackingItem {
   };
 }
 
-/** 拉某域跟进表全部条目 */
-async function loadDomainTrackings(token: string, domain: DomainKey): Promise<TrackingItem[]> {
-  const records = await listAllRecords(token, APP_TOKEN, TRACKING_CONFIG[domain].tableId);
+/** 拉某域跟进表全部条目（只拉页面所需字段 + 60 秒短缓存，见 cachedListAll） */
+async function loadDomainTrackings(token: string, userId: number, domain: DomainKey): Promise<TrackingItem[]> {
+  const cfg = TRACKING_CONFIG[domain];
+  // 该域真正用到的字段：公共 + 各自的计划/日期/成果/客户/事项关联字段
+  const fields = [
+    cfg.planField,
+    cfg.dueField,
+    cfg.resultField,
+    cfg.customerField,
+    cfg.itemField,
+    "负责人-计算",
+    "状态",
+    "CSM",
+  ];
+  const records = await cachedListAll(token, userId, APP_TOKEN, cfg.tableId, fields);
   return records.map((r) => parseTracking(domain, r));
+}
+
+// ---------- 60 秒短缓存（首屏提速第二支柱） ----------
+// 每次「我的待办」要拉四张表、客户详情再拉五张表，逐条直打飞书 API 是十几秒的主因之一；
+// 按「用户 + 表 + 字段集」缓存 60 秒，同一会话内翻页/返回列表不再重复拉全量。
+// 权限口径不变：缓存 key 含 userId，数据仍以该用户 token 拉取；
+// 写操作（新建/完成跟进）后主动失效对应表，保证落表后立即可见。
+
+const CACHE_TTL_MS = 60 * 1000;
+
+interface CacheEntry {
+  at: number;
+  records: BaseRecord[];
+}
+
+// 全局单例（与 getDb 同款防 dev 模式重复实例化）
+const globalForCache = globalThis as unknown as { __workbenchOpsCache?: Map<string, CacheEntry> };
+const cache: Map<string, CacheEntry> = globalForCache.__workbenchOpsCache ?? new Map();
+globalForCache.__workbenchOpsCache = cache;
+
+function cacheKey(userId: number, tableId: string, fields: string[]): string {
+  return `${userId}|${tableId}|${fields.slice().sort().join(",")}`;
+}
+
+/** 带缓版的 listAllRecords：命中且未过期直接返回，否则拉取后写入缓存。
+ * 注意：缓存 key 依赖 userId（数据按用户权限拉取，不能跨用户共享），
+ * 所以调用方必须把 userId 传进来。 */
+async function cachedListAll(
+  token: string,
+  userId: number,
+  appToken: string,
+  tableId: string,
+  fields: string[]
+): Promise<BaseRecord[]> {
+  const key = cacheKey(userId, tableId, fields);
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.records;
+
+  const records = await listAllRecords(token, appToken, tableId, fields);
+  cache.set(key, { at: Date.now(), records });
+  return records;
+}
+
+/** 写操作后失效某表缓存（新建/完成跟进后调用，保证落表结果立即可见） */
+function invalidateTable(userId: number, tableId: string): void {
+  for (const key of Array.from(cache.keys())) {
+    if (key.startsWith(`${userId}|${tableId}|`)) cache.delete(key);
+  }
 }
 
 /**
@@ -144,7 +204,7 @@ export async function myTodoList(userId: number): Promise<{
   const me = currentUserName(userId);
   const domains: DomainKey[] = ["target", "risk", "opportunity", "presales"];
   const all = (
-    await Promise.all(domains.map((d) => loadDomainTrackings(token, d)))
+    await Promise.all(domains.map((d) => loadDomainTrackings(token, userId, d)))
   ).flat();
 
   const mine = all.filter((t) => t.ownerName === me && !t.status);
@@ -164,10 +224,18 @@ export async function myTodoList(userId: number): Promise<{
   };
 }
 
-/** 客户列表：读客户主档表 */
+/** 客户主档页面所需字段（列表 + 详情共用一次读取，只拉用到的列） */
+const CUSTOMER_FIELDS = [
+  "客户全称", "客户", "CSM", "实施", "ARR金额区间", "整体状态", "最新跟进", "一客一档", "更新日期",
+  "所属行业", "场景标签", "服务开始日期", "服务结束日期", "订单用户数", "启用账号数", "WAU%",
+  "上线状态", "推广状态", "高层感知灯", "关注人",
+];
+
+/** 客户列表：读客户主档表（限定字段，只拉列表所需的列） */
 export async function customerList(userId: number): Promise<CustomerCard[]> {
   const token = await getUserAccessToken(userId);
-  const records = await listAllRecords(token, APP_TOKEN, "tbl0bpk1ADhzOr2m");
+  const listFields = CUSTOMER_FIELDS.slice(0, 9); // 列表页只用到前 9 列
+  const records = await cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", listFields);
   return records
     .map((r) => {
       const f = r.fields;
@@ -205,7 +273,8 @@ export async function customerDetail(userId: number, customerRecordId: string): 
   extraFields: { label: string; value: string | null }[];
 } | null> {
   const token = await getUserAccessToken(userId);
-  const records = await listAllRecords(token, APP_TOKEN, "tbl0bpk1ADhzOr2m");
+  // 详情页需要主档全部展示字段（限定字段拉取 + 短缓存）
+  const records = await cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS);
   const rec = records.find((r) => r.record_id === customerRecordId);
   if (!rec) return null;
 
@@ -249,7 +318,9 @@ export async function customerDetail(userId: number, customerRecordId: string): 
   };
   const shortName = customer.customerShort ?? customer.customerName;
   const domainList: DomainKey[] = ["target", "risk", "opportunity", "presales"];
-  const all = (await Promise.all(domainList.map((d) => loadDomainTrackings(token, d)))).flat();
+  const all = (
+    await Promise.all(domainList.map((d) => loadDomainTrackings(token, userId, d)))
+  ).flat();
   for (const t of all) {
     if (t.customerName && (t.customerName === shortName || t.customerName === customer.customerName)) {
       domains[t.domain].push(t);
@@ -280,7 +351,10 @@ export async function createTracking(params: {
   if (params.ownerOpenId) fields["负责人"] = [{ id: params.ownerOpenId }];
   if (params.note) fields["计划说明"] = params.note;
 
-  return createRecord(token, APP_TOKEN, cfg.tableId, fields);
+  const recordId = await createRecord(token, APP_TOKEN, cfg.tableId, fields);
+  // 落表后失效该表缓存，让待办/详情立即看到新记录
+  invalidateTable(params.userId, cfg.tableId);
+  return recordId;
 }
 
 /** 完成跟进：写成果并把状态置「完成」；或改为暂挂/取消（状态说明必填） */
@@ -301,4 +375,6 @@ export async function settleTracking(params: {
   if (params.statusNote) fields["状态说明"] = params.statusNote;
 
   await updateRecord(token, APP_TOKEN, cfg.tableId, params.recordId, fields);
+  // 落表后失效该表缓存，让待办/详情立即看到状态变化
+  invalidateTable(params.userId, cfg.tableId);
 }
