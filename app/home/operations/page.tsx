@@ -1,8 +1,149 @@
-import Placeholder from "../components/Placeholder";
+"use client";
 
-export const dynamic = "force-dynamic";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
-/** 运营菜单占位页 */
-export default function OperationsPage() {
-  return <Placeholder menuName="运营" />;
+interface TrackingItem {
+  domain: string;
+  domainLabel: string;
+  recordId: string;
+  plan: string | null;
+  dueDate: string | null;
+  ownerName: string | null;
+  status: string | null;
+  customerName: string | null;
+}
+
+interface TodoResp {
+  items: TrackingItem[];
+  todayDue: number;
+  overdue: number;
+  unscheduled: number;
+}
+
+function fmtDate(iso: string | null): string {
+  if (!iso) return "未排期";
+  return iso.slice(0, 10);
+}
+
+function isOverdue(iso: string | null): boolean {
+  if (!iso) return false;
+  return iso.slice(0, 10) < new Date().toISOString().slice(0, 10);
+}
+
+/** 运营首页：我的待办（四域合并，负责人=当前登录人且未完成） */
+export default function OperationsTodoPage() {
+  const [data, setData] = useState<TodoResp | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "overdue" | "today" | "unscheduled">("all");
+
+  useEffect(() => {
+    fetch("/api/operations/todo")
+      .then(async (res) => {
+        const json = (await res.json()) as TodoResp & { error?: string };
+        if (!res.ok) throw new Error(json.error ?? "读取失败");
+        setData(json);
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "读取失败"));
+  }, []);
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-6xl px-8 py-6">
+        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+          {error}
+          <p className="mt-1 text-xs text-red-400">常见原因：尚未重新登录（需要重新授权以获得表格访问权限）</p>
+        </div>
+      </div>
+    );
+  }
+  if (!data) {
+    return <div className="mx-auto max-w-6xl px-8 py-6 text-sm text-gray-400">加载中…</div>;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const items = data.items.filter((t) => {
+    if (filter === "overdue") return t.dueDate && t.dueDate.slice(0, 10) < today;
+    if (filter === "today") return t.dueDate?.slice(0, 10) === today;
+    if (filter === "unscheduled") return !t.dueDate;
+    return true;
+  });
+
+  return (
+    <div className="mx-auto max-w-6xl px-8 py-6">
+      <div className="mb-5">
+        <h1 className="text-xl font-bold text-gray-900">我的待办</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          来自《潮海-客户盘点》四张跟进表：负责人是我且未完成的计划，按预计完成排序
+        </p>
+      </div>
+
+      <div className="mb-4 flex gap-3">
+        {(
+          [
+            ["all", `全部 ${data.items.length}`],
+            ["overdue", `已超期 ${data.overdue}`],
+            ["today", `今日到期 ${data.todayDue}`],
+            ["unscheduled", `无排期 ${data.unscheduled}`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setFilter(key)}
+            className={`h-8 rounded-full px-4 text-sm transition ${
+              filter === key
+                ? "bg-[#3370ff] text-white"
+                : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500">
+              <th className="px-4 py-3 font-medium">客户</th>
+              <th className="px-4 py-3 font-medium">类型</th>
+              <th className="px-4 py-3 font-medium">计划内容</th>
+              <th className="px-4 py-3 font-medium">预计完成</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-10 text-center text-gray-400">
+                  当前筛选条件下没有待办 🎉
+                </td>
+              </tr>
+            )}
+            {items.map((t) => (
+              <tr key={`${t.domain}-${t.recordId}`} className="border-b border-gray-50 transition hover:bg-gray-50/60">
+                <td className="px-4 py-3 text-gray-800">{t.customerName ?? "—"}</td>
+                <td className="px-4 py-3">
+                  <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-600">{t.domainLabel}</span>
+                </td>
+                <td className="max-w-md truncate px-4 py-3 text-gray-700">{t.plan ?? "—"}</td>
+                <td className="px-4 py-3">
+                  {isOverdue(t.dueDate) ? (
+                    <span className="font-medium text-red-600">{fmtDate(t.dueDate)}（超期）</span>
+                  ) : (
+                    <span className={t.dueDate ? "text-gray-700" : "text-amber-600"}>{fmtDate(t.dueDate)}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-gray-400">
+        完成跟进、新建跟进请在客户详情页操作：
+        <Link href="/home/operations/customers" className="text-[#3370ff] hover:underline">
+          进入客户列表 →
+        </Link>
+      </p>
+    </div>
+  );
 }

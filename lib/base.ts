@@ -1,0 +1,215 @@
+import { getDb } from "./db";
+import { refreshUserToken } from "./feishu";
+
+/**
+ * 多维表格（Base）API 客户端：全部以「当前登录用户」的 user_access_token 调用，
+ * 可读写范围与该用户在《潮海-客户盘点》里的协作者权限完全一致（产品硬性要求：
+ * 表格里能看到/能操作的，工作台里同样；反之亦然）。
+ *
+ * 官方接口约定（bitable v1）：
+ * - 列记录 GET  /open-apis/bitable/v1/apps/:app_token/tables/:table_id/records
+ * - 新增   POST /open-apis/bitable/v1/apps/:app_token/tables/:table_id/records
+ * - 更新   PUT  /open-apis/bitable/v1/apps/:app_token/tables/:table_id/records/:record_id
+ * 分页：page_size 最大 500，page_token 翻页。
+ */
+
+const OPEN_BASE = "https://open.feishu.cn";
+
+/** user_access_token 过期前 5 分钟自动刷新 */
+const REFRESH_BUFFER_MS = 5 * 60 * 1000;
+
+interface TokenRow {
+  user_id: number;
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+}
+
+export class BaseApiError extends Error {
+  /** 飞书 OpenAPI 错误码（如 1254030=响应过大、91403=无权限） */
+  code?: number;
+  constructor(message: string, code?: number) {
+    super(message);
+    this.code = code;
+  }
+}
+
+/**
+ * 取当前登录用户的 user_access_token；过期前 5 分钟自动用 refresh_token 换新并落库。
+ * 没有记录（旧会话在加运营板块之前登录的）时抛错，提示用户重新登录。
+ */
+export async function getUserAccessToken(userId: number): Promise<string> {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM feishu_user_tokens WHERE user_id = ?")
+    .get(userId) as TokenRow | undefined;
+  if (!row) {
+    throw new BaseApiError("尚未获得飞书用户授权凭证，请退出登录后重新登录一次");
+  }
+  if (row.expires_at > Date.now() + REFRESH_BUFFER_MS) return row.access_token;
+
+  const refreshed = await refreshUserToken(row.refresh_token);
+  db.prepare(
+    `UPDATE feishu_user_tokens
+     SET access_token = ?, refresh_token = ?, expires_at = ?, updated_at = datetime('now')
+     WHERE user_id = ?`
+  ).run(refreshed.accessToken, refreshed.refreshToken, refreshed.expiresAt, userId);
+  return refreshed.accessToken;
+}
+
+/** 一条多维表格记录：record_id + 字段名到单元格原始值的映射 */
+export interface BaseRecord {
+  record_id: string;
+  fields: Record<string, unknown>;
+}
+
+interface ListResp {
+  items?: BaseRecord[];
+  has_more?: boolean;
+  page_token?: string;
+  total?: number;
+}
+
+/** 统一的 OpenAPI 请求封装：非 0 code 一律抛 BaseApiError */
+async function baseRequest<TData>(
+  token: string,
+  method: "GET" | "POST" | "PUT",
+  path: string,
+  body?: unknown
+): Promise<TData> {
+  const resp = await fetch(`${OPEN_BASE}${path}?user_id_type=open_id`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  });
+  const json = (await resp.json()) as { code?: number; msg?: string; data?: TData };
+  if (json.code !== 0 || json.data === undefined) {
+    throw new BaseApiError(
+      `多维表格接口失败（${json.code ?? resp.status}）：${json.msg ?? "未知错误"}`,
+      json.code
+    );
+  }
+  return json.data;
+}
+
+/** 分页拉全量记录（单表最多几万条，本场景每表 ≤ 500，一页即完） */
+export async function listAllRecords(
+  token: string,
+  appToken: string,
+  tableId: string,
+  fieldNames?: string[]
+): Promise<BaseRecord[]> {
+  const records: BaseRecord[] = [];
+  let pageToken: string | undefined;
+  do {
+    const params = new URLSearchParams({ page_size: "500" });
+    if (pageToken) params.set("page_token", pageToken);
+    if (fieldNames && fieldNames.length > 0) {
+      params.set("field_names", JSON.stringify(fieldNames));
+    }
+    const data = await baseRequest<ListResp>(
+      token,
+      "GET",
+      `/open-apis/bitable/v1/apps/${appToken}/tables/${tableId}/records?${params.toString()}`
+    );
+    records.push(...(data.items ?? []));
+    pageToken = data.page_token;
+  } while (pageToken);
+  return records;
+}
+
+/** 新增一条记录（fields 为「字段名 → 单元格值」映射，值按官方 CellValue 规范） */
+export async function createRecord(
+  token: string,
+  appToken: string,
+  tableId: string,
+  fields: Record<string, unknown>
+): Promise<string> {
+  const data = await baseRequest<{ record?: { record_id?: string } }>(
+    token,
+    "POST",
+    `/open-apis/bitable/v1/apps/${appToken}/tables/${tableId}/records`,
+    { fields }
+  );
+  const recordId = data.record?.record_id;
+  if (!recordId) throw new BaseApiError("新增记录成功但未返回记录 ID");
+  return recordId;
+}
+
+/** 更新一条记录（局部更新，只提交传入的字段） */
+export async function updateRecord(
+  token: string,
+  appToken: string,
+  tableId: string,
+  recordId: string,
+  fields: Record<string, unknown>
+): Promise<void> {
+  await baseRequest(
+    token,
+    "PUT",
+    `/open-apis/bitable/v1/apps/${appToken}/tables/${tableId}/records/${recordId}`,
+    { fields }
+  );
+}
+
+// ---------- 单元格取值辅助（读取时把官方结构转为简单值） ----------
+
+/** 文本单元格 → 字符串（兼容 string / 富文本分段数组） */
+export function cellText(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) {
+    return value
+      .map((seg) => {
+        if (typeof seg === "string") return seg;
+        if (seg && typeof seg === "object" && "text" in seg) {
+          const t = (seg as { text?: unknown }).text;
+          return typeof t === "string" ? t : "";
+        }
+        return "";
+      })
+      .join("");
+  }
+  return String(value);
+}
+
+/** 人员单元格 → 第一个人的名字（人员为 [{id, name}] 数组） */
+export function cellPersonName(value: unknown): string | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const first = value[0] as { name?: unknown } | string;
+  if (typeof first === "string") return first;
+  return cellText(first?.name);
+}
+
+/** 关联单元格 → 关联的 record_id 列表（兼容 [{record_id}] 与 ["recXXX"] 两种返回） */
+export function cellLinkIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((v) => {
+      if (typeof v === "string") return v;
+      if (v && typeof v === "object") {
+        const rid = (v as { record_id?: unknown }).record_id;
+        if (typeof rid === "string") return rid;
+      }
+      return null;
+    })
+    .filter((v): v is string => v !== null);
+}
+
+/** 日期单元格（Unix 毫秒时间戳）→ ISO 字符串（本地时区）；空返回 null */
+export function cellDate(value: unknown): string | null {
+  if (typeof value !== "number") return null;
+  return new Date(value).toISOString();
+}
+
+/** 日期字段写入值：'YYYY-MM-DD' → Unix 毫秒（当天零点）；无值返回 null */
+export function dateToTimestamp(dateText: string): number | null {
+  if (!dateText) return null;
+  const d = new Date(`${dateText}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.getTime();
+}

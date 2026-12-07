@@ -45,10 +45,10 @@ export async function GET(request: Request) {
     const now = new Date().toISOString().replace("T", " ").slice(0, 19);
     db
       .prepare(
-        `INSERT INTO users (feishu_union_id, name, avatar_url) VALUES (?, ?, ?)
-         ON CONFLICT(feishu_union_id) DO UPDATE SET name = excluded.name, avatar_url = excluded.avatar_url, updated_at = ?`
+        `INSERT INTO users (feishu_union_id, name, avatar_url, feishu_open_id) VALUES (?, ?, ?, ?)
+         ON CONFLICT(feishu_union_id) DO UPDATE SET name = excluded.name, avatar_url = excluded.avatar_url, feishu_open_id = excluded.feishu_open_id, updated_at = ?`
       )
-      .run(user.unionId, user.name, user.avatarUrl, now);
+      .run(user.unionId, user.name, user.avatarUrl, user.openId || null, now);
     const userId = Number(
       (
         db.prepare("SELECT id FROM users WHERE feishu_union_id = ?").get(user.unionId) as {
@@ -63,6 +63,17 @@ export async function GET(request: Request) {
        VALUES (?, 'feishu', ?, ?)
        ON CONFLICT(platform, platform_user_id) DO UPDATE SET tenant_key = excluded.tenant_key`
     ).run(userId, user.unionId, user.tenantKey);
+
+    // 保存飞书用户身份访问凭证（运营板块以登录用户身份读写多维表格用）
+    db.prepare(
+      `INSERT INTO feishu_user_tokens (user_id, access_token, refresh_token, expires_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         access_token = excluded.access_token,
+         refresh_token = excluded.refresh_token,
+         expires_at = excluded.expires_at,
+         updated_at = excluded.updated_at`
+    ).run(userId, user.accessToken, user.refreshToken, user.expiresAt, now);
 
     const token = createSession(userId);
     const res = NextResponse.redirect(`${baseUrl}/home`);

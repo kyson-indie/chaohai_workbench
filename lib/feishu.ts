@@ -44,8 +44,16 @@ export interface FeishuUserInfo {
   tenantKey: string;
 }
 
+/** 用户身份访问凭证（用于以登录用户身份读写多维表格） */
+export interface FeishuUserToken {
+  accessToken: string;
+  refreshToken: string;
+  /** Unix 毫秒时间戳：access_token 过期时间 */
+  expiresAt: number;
+}
+
 /** 用授权码换 user_access_token，并取用户信息（含昵称、头像、租户） */
-export async function exchangeCodeForUser(code: string): Promise<FeishuUserInfo> {
+export async function exchangeCodeForUser(code: string): Promise<FeishuUserInfo & FeishuUserToken> {
   const { appId, appSecret, redirectUri } = getFeishuEnv();
   const tokenResp = await fetch(`${OPEN_BASE}/open-apis/authen/v2/oauth/token`, {
     method: "POST",
@@ -63,14 +71,21 @@ export async function exchangeCodeForUser(code: string): Promise<FeishuUserInfo>
     code?: number;
     msg?: string;
     access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
     error?: string;
     error_description?: string;
   };
-  if (!tokenResp.ok || !tokenJson.access_token) {
+  if (!tokenResp.ok || !tokenJson.access_token || !tokenJson.refresh_token) {
     throw new Error(
       `换取登录凭证失败：${tokenJson.error_description ?? tokenJson.msg ?? tokenJson.error ?? `HTTP ${tokenResp.status}`}`
     );
   }
+  const accessToken: FeishuUserToken = {
+    accessToken: tokenJson.access_token,
+    refreshToken: tokenJson.refresh_token,
+    expiresAt: Date.now() + (tokenJson.expires_in ?? 7000) * 1000,
+  };
 
   const infoResp = await fetch(`${OPEN_BASE}/open-apis/authen/v1/user_info`, {
     headers: { Authorization: `Bearer ${tokenJson.access_token}` },
@@ -97,7 +112,41 @@ export async function exchangeCodeForUser(code: string): Promise<FeishuUserInfo>
     name: d.name || "飞书用户",
     avatarUrl: d.avatar_url ?? null,
     tenantKey: d.tenant_key ?? "",
-  };
+  ...accessToken,
+};
+}
+
+/** 用 refresh_token 换新的 user_access_token（旧的随即失效） */
+export async function refreshUserToken(refreshToken: string): Promise<FeishuUserToken> {
+const { appId, appSecret } = getFeishuEnv();
+const resp = await fetch(`${OPEN_BASE}/open-apis/authen/v2/oauth/token`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    client_id: appId,
+    client_secret: appSecret,
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  }),
+  cache: "no-store",
+});
+const json = (await resp.json()) as {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number;
+  error?: string;
+  error_description?: string;
+};
+if (!resp.ok || !json.access_token || !json.refresh_token) {
+  throw new Error(
+    `刷新登录凭证失败：${json.error_description ?? json.error ?? `HTTP ${resp.status}`}`
+  );
+}
+return {
+  accessToken: json.access_token,
+  refreshToken: json.refresh_token,
+  expiresAt: Date.now() + (json.expires_in ?? 7000) * 1000,
+};
 }
 
 /** 取应用所属企业（租户）的 tenant_key，用于“仅本企业成员可登录”校验 */

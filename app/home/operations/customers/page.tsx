@@ -1,0 +1,140 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+
+interface CustomerCard {
+  recordId: string;
+  customerName: string;
+  customerShort: string | null;
+  csmName: string | null;
+  consultantName: string | null;
+  arrRange: string | null;
+  overallStatus: string | null;
+  lastFollowDays: string | null;
+  updatedAt: string | null;
+}
+
+/** 整体状态 → 徽标颜色（红绿灯） */
+function statusBadge(status: string | null): string {
+  if (!status) return "bg-gray-100 text-gray-500";
+  if (status.includes("红")) return "bg-red-50 text-red-600";
+  if (status.includes("黄")) return "bg-amber-50 text-amber-600";
+  if (status.includes("绿")) return "bg-green-50 text-green-600";
+  return "bg-gray-100 text-gray-600";
+}
+
+/** 客户列表页：读《📜 客户首页》主档 */
+export default function OperationsCustomersPage() {
+  const [customers, setCustomers] = useState<CustomerCard[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [csmFilter, setCsmFilter] = useState("");
+
+  useEffect(() => {
+    fetch("/api/operations/customers")
+      .then(async (res) => {
+        const json = (await res.json()) as { customers?: CustomerCard[]; error?: string };
+        if (!res.ok || !json.customers) throw new Error(json.error ?? "读取失败");
+        setCustomers(json.customers);
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "读取失败"));
+  }, []);
+
+  const csmOptions = useMemo(() => {
+    const set = new Set<string>();
+    customers?.forEach((c) => c.csmName && set.add(c.csmName));
+    return Array.from(set).sort();
+  }, [customers]);
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-6xl px-8 py-6">
+        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+      </div>
+    );
+  }
+  if (!customers) {
+    return <div className="mx-auto max-w-6xl px-8 py-6 text-sm text-gray-400">加载中…</div>;
+  }
+
+  const list = customers.filter((c) => {
+    if (query && !`${c.customerName}${c.customerShort ?? ""}`.includes(query)) return false;
+    if (csmFilter && c.csmName !== csmFilter) return false;
+    return true;
+  });
+
+  return (
+    <div className="mx-auto max-w-6xl px-8 py-6">
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">客户列表</h1>
+          <p className="mt-1 text-sm text-gray-500">来自《潮海-客户盘点 · 客户首页》，点击客户进入详情与跟进操作</p>
+        </div>
+      </div>
+
+      <div className="mb-4 flex gap-3">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="搜索客户名称…"
+          className="h-9 w-64 rounded-lg border border-gray-200 px-3 text-sm outline-none transition focus:border-[#3370ff]"
+        />
+        <select
+          value={csmFilter}
+          onChange={(e) => setCsmFilter(e.target.value)}
+          className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none"
+        >
+          <option value="">全部 CSM</option>
+          {csmOptions.map((csm) => (
+            <option key={csm} value={csm}>
+              {csm}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500">
+              <th className="px-4 py-3 font-medium">客户全称</th>
+              <th className="px-4 py-3 font-medium">CSM</th>
+              <th className="px-4 py-3 font-medium">实施</th>
+              <th className="px-4 py-3 font-medium">ARR 区间</th>
+              <th className="px-4 py-3 font-medium">整体状态</th>
+              <th className="px-4 py-3 font-medium">最新跟进(天)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-4 py-10 text-center text-gray-400">
+                  没有匹配的客户（也可能当前账号对表格无权限，或需重新登录授权）
+                </td>
+              </tr>
+            )}
+            {list.map((c) => (
+              <tr key={c.recordId} className="border-b border-gray-50 transition hover:bg-gray-50/60">
+                <td className="px-4 py-3">
+                  <Link href={`/home/operations/customers/${c.recordId}`} className="font-medium text-[#3370ff] hover:underline">
+                    {c.customerName}
+                  </Link>
+                </td>
+                <td className="px-4 py-3 text-gray-700">{c.csmName ?? "—"}</td>
+                <td className="px-4 py-3 text-gray-700">{c.consultantName ?? "—"}</td>
+                <td className="px-4 py-3 text-gray-700">{c.arrRange ?? "—"}</td>
+                <td className="px-4 py-3">
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${statusBadge(c.overallStatus)}`}>
+                    {c.overallStatus ?? "—"}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-gray-700">{c.lastFollowDays ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

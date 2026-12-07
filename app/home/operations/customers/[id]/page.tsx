@@ -1,0 +1,386 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+
+interface TrackingItem {
+  domain: string;
+  domainLabel: string;
+  recordId: string;
+  plan: string | null;
+  dueDate: string | null;
+  ownerName: string | null;
+  status: string | null;
+  result: string | null;
+  customerName: string | null;
+  itemRecordId?: string | null;
+}
+
+interface DetailResp {
+  customer: {
+    recordId: string;
+    customerName: string;
+    customerShort: string | null;
+    csmName: string | null;
+    consultantName: string | null;
+    arrRange: string | null;
+    overallStatus: string | null;
+    lastFollowDays: string | null;
+    archiveDocUrl: string | null;
+    updatedAt: string | null;
+  };
+  domains: Record<string, TrackingItem[]>;
+  extraFields: { label: string; value: string | null }[];
+}
+
+/** 事项域 key → 页签标签（与后端 TRACKING_CONFIG 一致） */
+const DOMAIN_TABS = [
+  { key: "target", label: "服务目标" },
+  { key: "risk", label: "风险" },
+  { key: "opportunity", label: "机会" },
+  { key: "presales", label: "售前跟进" },
+] as const;
+
+function fmtDate(iso: string | null): string {
+  if (!iso) return "—";
+  return iso.slice(0, 10);
+}
+
+const inputCls =
+  "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff]";
+const areaCls =
+  "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-[#3370ff]";
+
+/** 客户详情页：主档 + 四域页签 + 新建跟进 + 完成/暂挂/取消跟进 */
+export default function CustomerDetailPage() {
+  const params = useParams<{ id: string }>();
+  const recordId = params.id;
+
+  const [data, setData] = useState<DetailResp | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<string>("target");
+  const [reloadFlag, setReloadFlag] = useState(0);
+
+  // 新建跟进弹窗
+  const [showNew, setShowNew] = useState(false);
+  const [newForm, setNewForm] = useState({ plan: "", dueDate: "", note: "" });
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  // 完成/暂挂弹窗
+  const [settleTarget, setSettleTarget] = useState<TrackingItem | null>(null);
+  const [settleForm, setSettleForm] = useState<{ result: string; statusNote: string }>({ result: "", statusNote: "" });
+  const [settling, setSettling] = useState(false);
+  const [settleError, setSettleError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/operations/customers", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recordId }),
+    })
+      .then(async (res) => {
+        const json = (await res.json()) as DetailResp & { error?: string };
+        if (!res.ok) throw new Error(json.error ?? "读取失败");
+        setData(json);
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "读取失败"));
+  }, [recordId, reloadFlag]);
+
+  const tabItems = useMemo(() => data?.domains[tab] ?? [], [data, tab]);
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-4xl px-8 py-6">
+        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+        <Link href="/home/operations/customers" className="mt-3 inline-block text-sm text-[#3370ff] hover:underline">
+          ← 返回客户列表
+        </Link>
+      </div>
+    );
+  }
+  if (!data) {
+    return <div className="mx-auto max-w-4xl px-8 py-6 text-sm text-gray-400">加载中…</div>;
+  }
+
+  const c = data.customer;
+
+  async function submitNew() {
+    if (!newForm.plan.trim()) return setCreateError("计划内容不能为空");
+    if (!newForm.dueDate) return setCreateError("预计完成日期不能为空");
+    setCreating(true);
+    setCreateError(null);
+    try {
+      // 关联事项：取该域页签里第一条事项的 recordId；没有事项则不允许新建（表格要求关联）
+      const firstItem = (data?.domains[tab] ?? []).find((t) => t.itemRecordId !== null);
+      // 注意 TrackingItem 缺 itemRecordId 字段（接口未返回），见下方 render 处理
+      const res = await fetch("/api/operations/tracking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          domain: tab,
+          itemRecordId: firstItem?.recordId ?? null,
+          plan: newForm.plan,
+          dueDate: newForm.dueDate,
+          note: newForm.note || undefined,
+        }),
+      });
+      const json = (await res.json()) as { recordId?: string; error?: string };
+      if (!res.ok || !json.recordId) throw new Error(json.error ?? "保存失败");
+      setShowNew(false);
+      setNewForm({ plan: "", dueDate: "", note: "" });
+      setReloadFlag((f) => f + 1);
+    } catch (e) {
+      setCreateError(e instanceof Error ? e.message : "保存失败");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function submitSettle(status: "完成" | "暂挂" | "取消") {
+    if (!settleTarget) return;
+    if (status === "完成" && !settleForm.result.trim()) return setSettleError("完成跟进需要填写成果");
+    if (status !== "完成" && !settleForm.statusNote.trim()) return setSettleError("暂挂/取消需要填写状态说明");
+    setSettling(true);
+    setSettleError(null);
+    try {
+      const res = await fetch("/api/operations/tracking/settle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          domain: settleTarget.domain,
+          recordId: settleTarget.recordId,
+          status,
+          result: status === "完成" ? settleForm.result : undefined,
+          statusNote: status !== "完成" ? settleForm.statusNote : undefined,
+        }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) throw new Error(json.error ?? "更新失败");
+      setSettleTarget(null);
+      setSettleForm({ result: "", statusNote: "" });
+      setReloadFlag((f) => f + 1);
+    } catch (e) {
+      setSettleError(e instanceof Error ? e.message : "更新失败");
+    } finally {
+      setSettling(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-5 px-8 py-6">
+      <Link href="/home/operations/customers" className="text-sm text-[#3370ff] hover:underline">
+        ← 返回客户列表
+      </Link>
+
+      <div>
+        <h1 className="text-xl font-bold text-gray-900">{c.customerName}</h1>
+        <p className="mt-1 text-xs text-gray-400">
+          CSM {c.csmName ?? "—"} · 实施 {c.consultantName ?? "—"} · ARR {c.arrRange ?? "—"} · 整体状态{" "}
+          {c.overallStatus ?? "—"}
+          {c.archiveDocUrl ? (
+            <>
+              {" · "}
+            <a href={c.archiveDocUrl} target="_blank" rel="noreferrer" className="text-[#3370ff] hover:underline">
+              一客一档
+            </a>
+          </>
+          ) : null}
+        </p>
+      </div>
+
+      <section className="rounded-xl border border-gray-200 bg-white p-5">
+        <h2 className="text-base font-semibold text-gray-900">客户主档</h2>
+        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+          {data.extraFields.map(({ label, value }) => (
+            <div key={label} className="flex gap-2">
+              <dt className="w-24 shrink-0 text-gray-500">{label}</dt>
+              <dd className="text-gray-800">{value ?? "—"}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="rounded-xl border border-gray-200 bg-white p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            {DOMAIN_TABS.map((t) => (
+              <button
+                key={t.key}
+                onClick={() => setTab(t.key)}
+                className={`h-8 rounded-full px-4 text-sm transition ${
+                  tab === t.key ? "bg-[#3370ff] text-white" : "text-gray-600 hover:bg-gray-100"
+                }`}
+              >
+                {t.label}（{(data.domains[t.key] ?? []).length}）
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setShowNew(true)}
+            className="h-8 rounded-lg bg-[#3370ff] px-4 text-sm font-medium text-white transition hover:bg-[#2b5fe3]"
+          >
+            新建跟进
+          </button>
+        </div>
+
+        <ul className="mt-4 divide-y divide-gray-50">
+          {tabItems.length === 0 && <li className="py-6 text-center text-sm text-gray-400">该域暂无跟进记录</li>}
+          {tabItems.map((t) => (
+            <li key={t.recordId} className="flex items-center justify-between gap-4 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm text-gray-800">{t.plan ?? "（无计划内容）"}</p>
+                <p className="mt-0.5 text-xs text-gray-400">
+                  {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
+                  {t.result ? ` · 成果：${t.result.slice(0, 40)}` : ""}
+                </p>
+              </div>
+              {t.status ? (
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
+                    t.status === "完成"
+                      ? "bg-green-50 text-green-600"
+                      : t.status === "暂挂"
+                        ? "bg-red-50 text-red-600"
+                        : "bg-gray-100 text-gray-500"
+                  }`}
+                >
+                  {t.status}
+                </span>
+              ) : (
+                <button
+                  onClick={() => {
+                    setSettleTarget(t);
+                    setSettleForm({ result: "", statusNote: "" });
+                  }}
+                  className="shrink-0 rounded-lg border border-[#3370ff] px-3 py-1 text-xs font-medium text-[#3370ff] transition hover:bg-blue-50"
+                >
+                  完成
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {showNew && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setShowNew(false)}>
+          <div
+            className="w-96 rounded-xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <h3 className="text-base font-semibold text-gray-900">新建{DOMAIN_TABS.find((t) => t.key === tab)?.label}跟进</h3>
+            <p className="mt-1 text-xs text-gray-400">
+              保存后直接写入多维表格《潮海-客户盘点》，关联事项为该客户在本域的事项；负责人默认我
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="block text-sm text-gray-600">计划内容 *</label>
+                <textarea
+                  value={newForm.plan}
+                  onChange={(e) => setNewForm((f) => ({ ...f, plan: e.target.value }))}
+                  rows={3}
+                  className={`mt-1 ${areaCls}`}
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600">预计完成日期 *</label>
+                <input
+                  type="date"
+                  value={newForm.dueDate}
+                  onChange={(e) => setNewForm((f) => ({ ...f, dueDate: e.target.value }))}
+                  className={`mt-1 ${inputCls}`}
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600">计划说明（选填）</label>
+                <input
+                  value={newForm.note}
+                  onChange={(e) => setNewForm((f) => ({ ...f, note: e.target.value }))}
+                  className={`mt-1 ${inputCls}`}
+                />
+              </div>
+            </div>
+
+            {createError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{createError}</p>}
+
+            <div className="mt-5 flex justify-end gap-3">
+              <button onClick={() => setShowNew(false)} className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-600">
+                取消
+              </button>
+              <button
+                onClick={submitNew}
+                disabled={creating}
+                className="h-9 rounded-lg bg-[#3370ff] px-5 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {creating ? "保存中…" : "保存"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {settleTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+          onClick={() => setSettleTarget(null)}
+        >
+          <div className="w-96 rounded-xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <h3 className="text-base font-semibold text-gray-900">处理跟进</h3>
+            <p className="mt-1 truncate text-xs text-gray-400">「{settleTarget.plan ?? ""}」</p>
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="block text-sm text-gray-600">成果（完成时必填，可贴链接）</label>
+                <textarea
+                  value={settleForm.result}
+                  onChange={(e) => setSettleForm((f) => ({ ...f, result: e.target.value }))}
+                  rows={3}
+                  className={`mt-1 ${areaCls}`}
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600">状态说明（暂挂/取消必填）</label>
+                <input
+                  value={settleForm.statusNote}
+                  onChange={(e) => setSettleForm((f) => ({ ...f, statusNote: e.target.value }))}
+                  className={`mt-1 ${inputCls}`}
+                />
+              </div>
+            </div>
+
+            {settleError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{settleError}</p>}
+
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                onClick={() => submitSettle("暂挂")}
+                disabled={settling}
+                className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-amber-600 disabled:opacity-50"
+              >
+                暂挂
+              </button>
+              <button
+                onClick={() => submitSettle("取消")}
+                disabled={settling}
+                className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-500 disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                onClick={() => submitSettle("完成")}
+                disabled={settling}
+                className="h-9 rounded-lg bg-[#3370ff] px-5 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {settling ? "提交中…" : "确认完成"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

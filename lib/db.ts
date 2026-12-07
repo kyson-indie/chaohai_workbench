@@ -51,6 +51,18 @@ export function getDb(): Database.Database {
     );
     CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
 
+    -- ===== 运营板块：飞书用户身份访问凭证（user_access_token）=====
+    -- 以「当前登录用户」身份直接读写《潮海-客户盘点》多维表格，
+    -- 可读写范围与该用户在表格里的协作者权限完全一致。
+    CREATE TABLE IF NOT EXISTS feishu_user_tokens (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id),
+      access_token TEXT NOT NULL,
+      refresh_token TEXT NOT NULL,
+      -- Unix 毫秒时间戳：token 过期时间
+      expires_at INTEGER NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     -- ===== 客户项目交接模块（story 7184169862）=====
     -- 交接项目主表：一项目一行；仅 company_name 必填，其余字段后续环节补充
     CREATE TABLE IF NOT EXISTS handover_projects (
@@ -138,9 +150,16 @@ export function getDb(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_handover_reminders_user ON handover_reminders(user_id, read_at);
   `);
 
-  globalForDb.__workbenchDb = db;
-  return db;
+  // users 表补充 open_id 列（2026-12 运营板块：写多维表格人员字段用；旧库已存在时忽略报错）
+  try {
+db.exec("ALTER TABLE users ADD COLUMN feishu_open_id TEXT");
+} catch {
+  // 列已存在，无需处理
 }
+
+  globalForDb.__workbenchDb = db;
+    return db;
+  }
 
 export interface UserRow {
   id: number;
