@@ -63,7 +63,10 @@ if ! npm run build --silent; then
 fi
 
 # ---------- 4. 重启服务 ----------
-bash deploy/run-service.sh restart
+# 注意：服务进程若继承本脚本的锁 fd（fd 9），部署锁会被长期持有、永不释放
+# （实测：next-server 继承 fd 后，后续所有轮次都「上一次更新仍在进行」）。
+# 所以重启时显式关闭 fd 9，让子进程拿不到锁描述符。
+bash deploy/run-service.sh restart 9>&-
 sleep 5
 
 # ---------- 5. 自检：本地 HTTP 必须 200，否则报错（不回滚，人工介入） ----------
