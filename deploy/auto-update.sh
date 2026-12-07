@@ -24,7 +24,9 @@ if ! flock -n 9; then
 fi
 
 # ---------- 1. 拉取远端 main ----------
-git fetch origin main --quiet 2>&1 || { echo "$LOG_TAG git fetch 失败（网络），本次跳过"; exit 0; }
+# fetch 加 30 秒超时：github 网络抖动时 TCP 超时可挂数分钟并占住部署锁，
+# 曾实测 17:02 一轮 fetch 挂起、后续 */2 轮次连续「上一次更新仍在进行」
+timeout 30 git fetch origin main --quiet 2>&1 || { echo "$LOG_TAG git fetch 失败/超时（网络），本次跳过"; exit 0; }
 LOCAL=$(git rev-parse HEAD)
 REMOTE=$(git rev-parse origin/main)
 
