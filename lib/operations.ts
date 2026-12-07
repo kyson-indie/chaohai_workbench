@@ -105,10 +105,12 @@ export interface CustomerCard {
   updatedAt: string | null;
 }
 
-/** 从跟进表一行解析出统一条目（字段名按 TRACKING_CONFIG 各域差异映射） */
+/** 从跟进表一行解析出统一条目（字段名按 TRACKING_CONFIG 各域差异映射；状态字段名各表不同：
+ * 目标表叫「进度状态」，其余表叫「状态」） */
 function parseTracking(domain: DomainKey, rec: BaseRecord): TrackingItem {
   const cfg = TRACKING_CONFIG[domain];
   const f = rec.fields;
+  const statusField = domain === "target" ? "进度状态" : "状态";
   return {
     domain,
     domainLabel: cfg.label,
@@ -116,7 +118,7 @@ function parseTracking(domain: DomainKey, rec: BaseRecord): TrackingItem {
     plan: cellText(f[cfg.planField]),
     dueDate: cellDate(f[cfg.dueField]),
     ownerName: cellText(f["负责人-计算"]),
-    status: cellText(f["状态"]),
+    status: cellText(f[statusField]),
     result: cellText(f[cfg.resultField]),
     itemRecordId: cellLinkIds(f[cfg.itemField])[0] ?? null,
     customerName: cellText(f[cfg.customerField]),
@@ -125,20 +127,19 @@ function parseTracking(domain: DomainKey, rec: BaseRecord): TrackingItem {
 }
 
 /** 拉某域跟进表全部条目（只拉页面所需字段 + 60 秒短缓存，见 cachedListAll） */
+/** 各域跟进表的真实字段清单（2026-12-07 与飞书 field-list 逐一核对；字段必须每表精确匹配，
+ * 否则 field_names 参数会报 1254045 FieldNameNotFound——曾因给售前表带 CSM、给目标表带「状态」触发：
+ * 目标表状态字段实为「进度状态」，售前表无 CSM） */
+const DOMAIN_FIELDS: Record<DomainKey, string[]> = {
+  target: ["计划*", "预计完成*", "成果*", "客户简称", "服务目标*", "负责人-计算", "进度状态", "CSM"],
+  risk: ["计划*", "预计完成*", "成果*", "客户", "风险", "负责人-计算", "状态", "CSM"],
+  opportunity: ["计划*", "预计完成*", "成果*", "客户", "机会", "负责人-计算", "状态", "CSM"],
+  presales: ["计划", "预计完成", "成果", "客户简称", "售前信息", "负责人-计算", "状态"], // 无 CSM 字段
+};
+
 async function loadDomainTrackings(token: string, userId: number, domain: DomainKey): Promise<TrackingItem[]> {
   const cfg = TRACKING_CONFIG[domain];
-  // 该域真正用到的字段：公共 + 各自的计划/日期/成果/客户/事项关联字段
-  const fields = [
-    cfg.planField,
-    cfg.dueField,
-    cfg.resultField,
-    cfg.customerField,
-    cfg.itemField,
-    "负责人-计算",
-    "状态",
-    "CSM",
-  ];
-  const records = await cachedListAll(token, userId, APP_TOKEN, cfg.tableId, fields);
+  const records = await cachedListAll(token, userId, APP_TOKEN, cfg.tableId, DOMAIN_FIELDS[domain]);
   return records.map((r) => parseTracking(domain, r));
 }
 
@@ -368,8 +369,10 @@ export async function settleTracking(params: {
 }): Promise<void> {
   const token = await getUserAccessToken(params.userId);
   const cfg = TRACKING_CONFIG[params.domain];
+  // 状态字段各表不同：目标表叫「进度状态」，其余表叫「状态」
+  const statusField = params.domain === "target" ? "进度状态" : "状态";
   const fields: Record<string, unknown> = {
-    状态: params.status,
+    [statusField]: params.status,
   };
   if (params.result) fields[cfg.resultField] = params.result;
   if (params.statusNote) fields["状态说明"] = params.statusNote;
