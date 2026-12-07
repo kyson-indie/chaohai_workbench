@@ -47,7 +47,8 @@ export interface FeishuUserInfo {
 /** 用户身份访问凭证（用于以登录用户身份读写多维表格） */
 export interface FeishuUserToken {
   accessToken: string;
-  refreshToken: string;
+  /** 可能为 null：未申请 offline_access 时 v2 token 接口不返回刷新凭证 */
+  refreshToken: string | null;
   /** Unix 毫秒时间戳：access_token 过期时间 */
   expiresAt: number;
 }
@@ -76,14 +77,15 @@ export async function exchangeCodeForUser(code: string): Promise<FeishuUserInfo 
     error?: string;
     error_description?: string;
   };
-  if (!tokenResp.ok || !tokenJson.access_token || !tokenJson.refresh_token) {
+    if (!tokenResp.ok || !tokenJson.access_token) {
     throw new Error(
       `换取登录凭证失败：${tokenJson.error_description ?? tokenJson.msg ?? tokenJson.error ?? `HTTP ${tokenResp.status}`}`
     );
   }
   const accessToken: FeishuUserToken = {
     accessToken: tokenJson.access_token,
-    refreshToken: tokenJson.refresh_token,
+    // 未申请 offline_access 时 v2 token 接口不返回 refresh_token；此时仅短期有效，过期后需重新登录
+    refreshToken: tokenJson.refresh_token ?? null,
     expiresAt: Date.now() + (tokenJson.expires_in ?? 7000) * 1000,
   };
 

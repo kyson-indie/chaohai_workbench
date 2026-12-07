@@ -65,15 +65,16 @@ export async function GET(request: Request) {
     ).run(userId, user.unionId, user.tenantKey);
 
     // 保存飞书用户身份访问凭证（运营板块以登录用户身份读写多维表格用）
-    db.prepare(
-      `INSERT INTO feishu_user_tokens (user_id, access_token, refresh_token, expires_at, updated_at)
+    // 未申请 offline_access 时无 refresh_token，存空串（表列 NOT NULL）
+      db.prepare(
+       `INSERT INTO feishu_user_tokens (user_id, access_token, refresh_token, expires_at, updated_at)
        VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(user_id) DO UPDATE SET
+         ON CONFLICT(user_id) DO UPDATE SET
          access_token = excluded.access_token,
          refresh_token = excluded.refresh_token,
          expires_at = excluded.expires_at,
-         updated_at = excluded.updated_at`
-    ).run(userId, user.accessToken, user.refreshToken, user.expiresAt, now);
+    updated_at = excluded.updated_at`
+    ).run(userId, user.accessToken, user.refreshToken ?? "", user.expiresAt, now);
 
     const token = createSession(userId);
     const res = NextResponse.redirect(`${baseUrl}/home`);

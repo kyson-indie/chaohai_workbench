@@ -36,7 +36,8 @@ export class BaseApiError extends Error {
 
 /**
  * 取当前登录用户的 user_access_token；过期前 5 分钟自动用 refresh_token 换新并落库。
- * 没有记录（旧会话在加运营板块之前登录的）时抛错，提示用户重新登录。
+ * 没有记录（旧会话在加运营板块之前登录的）或凭证过期且无 refresh_token
+ * （应用未申请 offline_access 时不会有刷新凭证）时抛错，提示用户重新登录。
  */
 export async function getUserAccessToken(userId: number): Promise<string> {
   const db = getDb();
@@ -47,6 +48,9 @@ export async function getUserAccessToken(userId: number): Promise<string> {
     throw new BaseApiError("尚未获得飞书用户授权凭证，请退出登录后重新登录一次");
   }
   if (row.expires_at > Date.now() + REFRESH_BUFFER_MS) return row.access_token;
+  if (!row.refresh_token) {
+    throw new BaseApiError("飞书登录凭证已过期且无自动续期凭证，请退出登录后重新登录一次");
+  }
 
   const refreshed = await refreshUserToken(row.refresh_token);
   db.prepare(
