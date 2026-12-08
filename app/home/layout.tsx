@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/session";
 import SideMenu from "./components/SideMenu";
 import ReminderBell from "./components/ReminderBell";
+import ThemeToggle from "./components/ThemeToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +16,13 @@ export default async function HomeLayout({ children }: { children: React.ReactNo
   if (!user) redirect("/login");
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950">
       <SideMenu user={user} />
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <div className="sticky top-0 z-10 flex h-12 items-center justify-end border-b border-gray-200 bg-white/90 px-6 backdrop-blur">
-          <ReminderBell />
-        </div>
+        <div className="sticky top-0 z-10 flex h-12 items-center justify-end gap-2 border-b border-gray-200 bg-white/90 px-6 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90">
+          <ThemeToggle />
+        <ReminderBell />
+            </div>
         {children}
       </div>
     </div>

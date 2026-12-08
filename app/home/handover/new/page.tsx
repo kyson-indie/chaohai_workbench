@@ -32,7 +32,7 @@ const EMPTY: FormState = {
 };
 
 const inputCls =
-  "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff]";
+  "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
 
 /** 新建交接项目页（REQ-001：仅客户企业名称必填，其余为「补充信息」可留空） */
 export default function NewHandoverProjectPage() {
@@ -85,11 +85,11 @@ export default function NewHandoverProjectPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-8 py-6">
-      <h1 className="text-xl font-bold text-gray-900">添加交接项目</h1>
-      <p className="mt-1 text-sm text-gray-500">只需填写客户企业名称即可保存，其余信息可稍后在详情页补充</p>
+      <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">添加交接项目</h1>
+      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">只需填写客户企业名称即可保存，其余信息可稍后在详情页补充</p>
 
-      <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6">
-        <label className="block text-sm font-medium text-gray-700">
+      <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
           客户企业名称 <span className="text-red-500">*</span>
         </label>
         <input
@@ -102,57 +102,57 @@ export default function NewHandoverProjectPage() {
         <button
           type="button"
           onClick={() => setShowExtra((v) => !v)}
-          className="mt-5 text-sm font-medium text-[#3370ff] hover:underline"
+          className="mt-5 text-sm font-medium text-[#3370ff] hover:underline dark:text-[#5c8bff]"
         >
           {showExtra ? "收起补充信息" : "展开补充信息（选填）"}
         </button>
 
         {showExtra && (
-          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4">
+          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4 dark:border-gray-800">
             <div>
-              <label className="block text-sm text-gray-600">飞书版本</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">飞书版本</label>
               <input value={form.feishu_edition} onChange={set("feishu_edition")} className={`mt-1 ${inputCls}`} />
             </div>
             <div>
-              <label className="block text-sm text-gray-600">席位数</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">席位数</label>
               <input value={form.seat_count} onChange={set("seat_count")} type="number" className={`mt-1 ${inputCls}`} />
             </div>
             <div>
-              <label className="block text-sm text-gray-600">到期时间</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">到期时间</label>
               <input value={form.expiry_date} onChange={set("expiry_date")} placeholder="YYYY-MM-DD" className={`mt-1 ${inputCls}`} />
             </div>
             <div>
-              <label className="block text-sm text-gray-600">MAU</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">MAU</label>
               <input value={form.mau} onChange={set("mau")} type="number" className={`mt-1 ${inputCls}`} />
             </div>
             <div>
-              <label className="block text-sm text-gray-600">客户联系人</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">客户联系人</label>
               <input value={form.contact_persons} onChange={set("contact_persons")} className={`mt-1 ${inputCls}`} />
             </div>
             <div>
-              <label className="block text-sm text-gray-600">关键决策人</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">关键决策人</label>
               <input value={form.key_decision_makers} onChange={set("key_decision_makers")} className={`mt-1 ${inputCls}`} />
             </div>
             <div className="col-span-2">
-              <label className="block text-sm text-gray-600">AI 使用情况</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">AI 使用情况</label>
               <input value={form.ai_usage} onChange={set("ai_usage")} className={`mt-1 ${inputCls}`} />
             </div>
             <div className="col-span-2">
-              <label className="block text-sm text-gray-600">使用场景</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">使用场景</label>
               <input value={form.usage_scenes} onChange={set("usage_scenes")} className={`mt-1 ${inputCls}`} />
             </div>
             <div className="col-span-2">
-              <label className="block text-sm text-gray-600">潜在风险</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">潜在风险</label>
               <input value={form.potential_risks} onChange={set("potential_risks")} className={`mt-1 ${inputCls}`} />
             </div>
             <div className="col-span-2">
-              <label className="block text-sm text-gray-600">待办事项</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-300">待办事项</label>
               <input value={form.pending_todos} onChange={set("pending_todos")} className={`mt-1 ${inputCls}`} />
             </div>
           </div>
         )}
 
-        {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">{error}</p>}
 
         <div className="mt-6 flex gap-3">
           <button
@@ -164,7 +164,7 @@ export default function NewHandoverProjectPage() {
           </button>
           <button
             onClick={() => router.push("/home/handover")}
-            className="h-9 rounded-lg border border-gray-200 px-5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+            className="h-9 rounded-lg border border-gray-200 px-5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700"
           >
             取消
           </button>

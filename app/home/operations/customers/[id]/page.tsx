@@ -81,9 +81,9 @@ function fmtDate(iso: string | null): string {
 }
 
 const inputCls =
-  "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff]";
+  "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
 const areaCls =
-  "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-[#3370ff]";
+  "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
 
 /** 客户详情页：主档 + 四域页签 + 新建跟进 + 完成/暂挂/取消跟进 */
 export default function CustomerDetailPage() {
@@ -151,15 +151,15 @@ export default function CustomerDetailPage() {
   if (error) {
     return (
       <div className="mx-auto max-w-4xl px-8 py-6">
-        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
-        <Link href="/home/operations/customers" className="mt-3 inline-block text-sm text-[#3370ff] hover:underline">
+        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">{error}</div>
+        <Link href="/home/operations/customers" className="mt-3 inline-block text-sm text-[#3370ff] hover:underline dark:text-[#5c8bff]">
           ← 返回客户列表
         </Link>
       </div>
     );
   }
   if (!data) {
-    return <div className="mx-auto max-w-4xl px-8 py-6 text-sm text-gray-400">加载中…</div>;
+    return <div className="mx-auto max-w-4xl px-8 py-6 text-sm text-gray-400 dark:text-gray-500">加载中…</div>;
   }
 
   const c = data.customer;
@@ -287,19 +287,19 @@ export default function CustomerDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-8 py-6">
-      <Link href="/home/operations/customers" className="text-sm text-[#3370ff] hover:underline">
+      <Link href="/home/operations/customers" className="text-sm text-[#3370ff] hover:underline dark:text-[#5c8bff]">
         ← 返回客户列表
       </Link>
 
       <div>
-        <h1 className="text-xl font-bold text-gray-900">{c.customerName}</h1>
-        <p className="mt-1 text-xs text-gray-400">
+        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{c.customerName}</h1>
+        <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
           CSM {c.csmName ?? "—"} · 实施 {c.consultantName ?? "—"} · ARR {c.arrRange ?? "—"} · 整体状态{" "}
           {c.overallStatus ?? "—"}
           {c.archiveDocUrl ? (
             <>
               {" · "}
-            <a href={c.archiveDocUrl} target="_blank" rel="noreferrer" className="text-[#3370ff] hover:underline">
+            <a href={c.archiveDocUrl} target="_blank" rel="noreferrer" className="text-[#3370ff] hover:underline dark:text-[#5c8bff]">
               一客一档
             </a>
           </>
@@ -307,19 +307,19 @@ export default function CustomerDetailPage() {
         </p>
       </div>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
-        <h2 className="text-base font-semibold text-gray-900">客户主档</h2>
+      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">客户主档</h2>
         <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
           {data.extraFields.map(({ label, value }) => (
             <div key={label} className="flex gap-2">
-              <dt className="w-24 shrink-0 text-gray-500">{label}</dt>
-              <dd className="text-gray-800">{value ?? "—"}</dd>
+              <dt className="w-24 shrink-0 text-gray-500 dark:text-gray-400">{label}</dt>
+              <dd className="text-gray-800 dark:text-gray-200">{value ?? "—"}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
+      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
         <div className="flex items-center justify-between">
           <div className="flex gap-2">
             {DOMAIN_TABS.map((t) => (
@@ -327,7 +327,7 @@ export default function CustomerDetailPage() {
                 key={t.key}
                 onClick={() => setTab(t.key)}
                 className={`h-8 rounded-full px-4 text-sm transition ${
-                  tab === t.key ? "bg-[#3370ff] text-white" : "text-gray-600 hover:bg-gray-100"
+                  tab === t.key ? "bg-[#3370ff] text-white" : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
                 }`}
               >
                 {t.label}（{(data.domains[t.key] ?? []).length}）
@@ -339,7 +339,7 @@ export default function CustomerDetailPage() {
             {ITEM_META[tab] && (
           <button
             onClick={() => openItemModal()}
-          className="h-8 rounded-lg border border-[#3370ff] px-4 text-sm font-medium text-[#3370ff] transition hover:bg-blue-50"
+          className="h-8 rounded-lg border border-[#3370ff] px-4 text-sm font-medium text-[#3370ff] transition hover:bg-blue-50 dark:text-[#5c8bff] dark:hover:bg-[#3370ff]/10"
         >
 新建{ITEM_META[tab].label}
         </button>
@@ -353,30 +353,30 @@ export default function CustomerDetailPage() {
               </div>
             </div>
 
-            <ul className="mt-4 divide-y divide-gray-50">
+            <ul className="mt-4 divide-y divide-gray-50 dark:divide-gray-800">
               {/* 目标/风险/机会域：按事项分组展示（事项卡片 + 其下跟进），事项关联按 record_id
                 即时可见（2026-12-08 根治「创建了但工作台不显示」——原按 lookup 文本过滤，公式异步延迟导致漏新记录） */}
                   {ITEM_META[tab] &&
                   (data.items?.[tab] ?? []).map((g) => (
                     <li key={g.recordId} className="py-3">
                       <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-sm font-medium text-gray-900">
+                    <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
                   {g.type ?? "（无类型）"}
-                {g.level ? <span className="ml-2 text-xs text-amber-600">{g.level}</span> : null}
+                {g.level ? <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">{g.level}</span> : null}
               </p>
           {g.status ? (
-            <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">{g.status}</span>
+            <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-gray-700 dark:text-gray-300 dark:text-gray-400">{g.status}</span>
               ) : null}
                 </div>
-                {g.description ? <p className="mt-0.5 text-xs text-gray-500">{g.description}</p> : null}
-                  <p className="mt-0.5 text-xs text-gray-400">
+                {g.description ? <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{g.description}</p> : null}
+                  <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
                   预计完成 {fmtDate(g.dueDate)} · 跟进 {g.trackings.length} 条
                 </p>
               {g.trackings.length > 0 && (
-              <ul className="mt-2 space-y-1 rounded-lg bg-gray-50 p-2">
+              <ul className="mt-2 space-y-1 rounded-lg bg-gray-50 p-2 dark:bg-gray-800">
                 {g.trackings.map((t) => (
                   <li key={t.recordId} className="flex items-center justify-between gap-2 text-xs">
-                    <span className="truncate text-gray-700">
+                    <span className="truncate text-gray-700 dark:text-gray-300">
                       {t.plan ?? "（无计划内容）"} · {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
                       {t.result ? ` · 成果：${t.result.slice(0, 30)}` : ""}
                         </span>
@@ -388,7 +388,7 @@ export default function CustomerDetailPage() {
               setSettleTarget(t);
                 setSettleForm({ result: "", statusNote: "" });
                   }}
-                    className="shrink-0 text-[#3370ff] hover:underline"
+                    className="shrink-0 text-[#3370ff] hover:underline dark:text-[#5c8bff]"
                     >
                   完成
                   </button>
@@ -401,10 +401,10 @@ export default function CustomerDetailPage() {
         ))}
           {/* 事项列表为空或非事项域（售前）时展示独立跟进列表 */}
           {(tabItems.length === 0 && (!ITEM_META[tab] || (data.items?.[tab] ?? []).length === 0)) && (
-            <li className="py-6 text-center text-sm text-gray-400">
+            <li className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">
               该域暂无记录
               {ITEM_META[tab] && (
-                <button onClick={() => openItemModal()} className="ml-2 text-[#3370ff] hover:underline">
+                <button onClick={() => openItemModal()} className="ml-2 text-[#3370ff] hover:underline dark:text-[#5c8bff]">
                   先新建一个{ITEM_META[tab].label} →
                 </button>
               )}
@@ -414,8 +414,8 @@ export default function CustomerDetailPage() {
             tabItems.map((t) => (
               <li key={t.recordId} className="flex items-center justify-between gap-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm text-gray-800">{t.plan ?? "（无计划内容）"}</p>
-                  <p className="mt-0.5 text-xs text-gray-400">
+                  <p className="truncate text-sm text-gray-800 dark:text-gray-200">{t.plan ?? "（无计划内容）"}</p>
+                  <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
                     {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
                     {t.result ? ` · 成果：${t.result.slice(0, 40)}` : ""}
                   </p>
@@ -424,10 +424,10 @@ export default function CustomerDetailPage() {
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
                       t.status === "完成"
-                        ? "bg-green-50 text-green-600"
+                        ? "bg-green-50 text-green-600 dark:bg-green-950/60 dark:text-green-400"
                         : t.status === "暂挂"
-                          ? "bg-red-50 text-red-600"
-                          : "bg-gray-100 text-gray-500"
+                          ? "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400"
+                          : "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300"
                     }`}
                   >
                     {t.status}
@@ -438,7 +438,7 @@ export default function CustomerDetailPage() {
                       setSettleTarget(t);
                       setSettleForm({ result: "", statusNote: "" });
                     }}
-                    className="shrink-0 rounded-lg border border-[#3370ff] px-3 py-1 text-xs font-medium text-[#3370ff] transition hover:bg-blue-50"
+                    className="shrink-0 rounded-lg border border-[#3370ff] px-3 py-1 text-xs font-medium text-[#3370ff] transition hover:bg-blue-50 dark:text-[#5c8bff] dark:hover:bg-[#3370ff]/10"
                   >
                     完成
                   </button>
@@ -451,19 +451,19 @@ export default function CustomerDetailPage() {
       {showNew && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setShowNew(false)}>
           <div
-            className="w-96 rounded-xl bg-white p-6 shadow-xl"
+            className="w-96 rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
           >
-            <h3 className="text-base font-semibold text-gray-900">新建{DOMAIN_TABS.find((t) => t.key === tab)?.label}跟进</h3>
-            <p className="mt-1 text-xs text-gray-400">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">新建{DOMAIN_TABS.find((t) => t.key === tab)?.label}跟进</h3>
+            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
               保存后直接写入多维表格《潮海-客户盘点》，关联事项为该客户在本域的事项；负责人默认我
             </p>
 
             <div className="mt-4 space-y-3">
               <div>
-                <label className="block text-sm text-gray-600">计划内容 *</label>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">计划内容 *</label>
                 <textarea
                   value={newForm.plan}
                   onChange={(e) => setNewForm((f) => ({ ...f, plan: e.target.value }))}
@@ -472,7 +472,7 @@ export default function CustomerDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm text-gray-600">预计完成日期 *</label>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">预计完成日期 *</label>
                 <input
                   type="date"
                   value={newForm.dueDate}
@@ -481,7 +481,7 @@ export default function CustomerDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm text-gray-600">计划说明（选填）</label>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">计划说明（选填）</label>
                 <input
                   value={newForm.note}
                   onChange={(e) => setNewForm((f) => ({ ...f, note: e.target.value }))}
@@ -490,10 +490,10 @@ export default function CustomerDetailPage() {
               </div>
             </div>
 
-            {createError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{createError}</p>}
+            {createError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">{createError}</p>}
 
             <div className="mt-5 flex justify-end gap-3">
-              <button onClick={() => setShowNew(false)} className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-600">
+              <button onClick={() => setShowNew(false)} className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-300 dark:text-gray-300">
                 取消
               </button>
               <button
@@ -511,19 +511,19 @@ export default function CustomerDetailPage() {
       {showItem && ITEM_META[tab] && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setShowItem(false)}>
           <div
-            className="max-h-[85vh] w-[28rem] overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+            className="max-h-[85vh] w-[28rem] overflow-y-auto rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
           >
-            <h3 className="text-base font-semibold text-gray-900">新建{ITEM_META[tab].label}</h3>
-            <p className="mt-1 text-xs text-gray-400">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">新建{ITEM_META[tab].label}</h3>
+            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
               保存后直接写入多维表格《潮海-客户盘点》，服务单自动关联当前客户；可同时创建第一条跟进
             </p>
 
             <div className="mt-4 space-y-3">
               <div>
-                <label className="block text-sm text-gray-600">{ITEM_META[tab].typeLabel} *</label>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">{ITEM_META[tab].typeLabel} *</label>
                 {ITEM_META[tab].typeOptions ? (
                   <select
                     value={itemForm.type}
@@ -548,7 +548,7 @@ export default function CustomerDetailPage() {
                 )}
               </div>
               <div>
-                <label className="block text-sm text-gray-600">
+                <label className="block text-sm text-gray-600 dark:text-gray-300">
                   {tab === "risk" ? "根因 *" : tab === "target" ? "目标说明 *" : "机会说明 *"}
                 </label>
                 <textarea
@@ -560,7 +560,7 @@ export default function CustomerDetailPage() {
               </div>
               {ITEM_META[tab].levels && (
                 <div>
-                  <label className="block text-sm text-gray-600">{tab === "risk" ? "风险等级" : "机会等级"}</label>
+                  <label className="block text-sm text-gray-600 dark:text-gray-300">{tab === "risk" ? "风险等级" : "机会等级"}</label>
                   <select
                     value={itemForm.level}
                     onChange={(e) => setItemForm((f) => ({ ...f, level: e.target.value }))}
@@ -576,7 +576,7 @@ export default function CustomerDetailPage() {
                 </div>
               )}
               <div>
-                <label className="block text-sm text-gray-600">预计完成日期 *</label>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">预计完成日期 *</label>
                 <input
                   type="date"
                   value={itemForm.dueDate}
@@ -584,7 +584,7 @@ export default function CustomerDetailPage() {
                   className={`mt-1 ${inputCls}`}
                 />
               </div>
-              <div className="rounded-lg bg-gray-50 p-3">
+              <div className="rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
                 <p className="text-xs font-medium text-gray-500">首条跟进（选填，可跳过后再建）</p>
                 <div className="mt-2 space-y-2">
                   <textarea
@@ -610,10 +610,10 @@ export default function CustomerDetailPage() {
               </div>
             </div>
 
-            {itemError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{itemError}</p>}
+            {itemError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">{itemError}</p>}
 
             <div className="mt-5 flex justify-end gap-3">
-              <button onClick={() => setShowItem(false)} className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-600">
+              <button onClick={() => setShowItem(false)} className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-300 dark:text-gray-300">
                 取消
               </button>
               <button
@@ -633,13 +633,13 @@ export default function CustomerDetailPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
           onClick={() => setSettleTarget(null)}
         >
-          <div className="w-96 rounded-xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-            <h3 className="text-base font-semibold text-gray-900">处理跟进</h3>
-            <p className="mt-1 truncate text-xs text-gray-400">「{settleTarget.plan ?? ""}」</p>
+          <div className="w-96 rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">处理跟进</h3>
+            <p className="mt-1 truncate text-xs text-gray-400 dark:text-gray-500">「{settleTarget.plan ?? ""}」</p>
 
             <div className="mt-4 space-y-3">
               <div>
-                <label className="block text-sm text-gray-600">成果（完成时必填，可贴链接）</label>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">成果（完成时必填，可贴链接）</label>
                 <textarea
                   value={settleForm.result}
                   onChange={(e) => setSettleForm((f) => ({ ...f, result: e.target.value }))}
@@ -648,7 +648,7 @@ export default function CustomerDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm text-gray-600">状态说明（暂挂/取消必填）</label>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">状态说明（暂挂/取消必填）</label>
                 <input
                   value={settleForm.statusNote}
                   onChange={(e) => setSettleForm((f) => ({ ...f, statusNote: e.target.value }))}
@@ -657,20 +657,20 @@ export default function CustomerDetailPage() {
               </div>
             </div>
 
-            {settleError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{settleError}</p>}
+            {settleError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">{settleError}</p>}
 
             <div className="mt-5 flex justify-end gap-3">
               <button
                 onClick={() => submitSettle("暂挂")}
                 disabled={settling}
-                className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-amber-600 disabled:opacity-50"
+                className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-amber-600 dark:text-amber-400 disabled:opacity-50"
               >
                 暂挂
               </button>
               <button
                 onClick={() => submitSettle("取消")}
                 disabled={settling}
-                className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-500 disabled:opacity-50"
+                className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-500 disabled:opacity-50 dark:border-gray-700 dark:text-gray-400"
               >
                 取消
               </button>
