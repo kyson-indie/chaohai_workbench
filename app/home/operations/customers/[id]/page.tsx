@@ -188,7 +188,7 @@ export default function CustomerDetailPage() {
     try {
       // 关联事项：目标/风险/机会域必须选具体事项（由事项详情「跟进」按钮传入 trackTarget）；
       // 售前域无事项表，直接写该域跟进表
-      let itemRecordId: string | null = trackTarget?.recordId ?? null;
+      const itemRecordId: string | null = trackTarget?.recordId ?? null;
       if (ITEM_META[tab] && !itemRecordId) {
         setShowNew(false);
         setCreateError(`请先在列表中点开一个${ITEM_META[tab].label}，再在其详情里添加跟进`);
