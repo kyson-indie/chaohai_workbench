@@ -6,7 +6,7 @@ export default function PartnersPage() {
     <div className="mx-auto max-w-6xl px-8 py-6">
       <div className="mb-5">
         <h1 className="text-xl font-bold text-gray-900">伙伴</h1>
-        <p className="mt-1 text-sm text-gray-500">共 {PARTNERS.length} 家协作伙伴（静态展示）</p>
+        <p className="mt-1 text-sm text-gray-500">共 {PARTNERS.length} 家协作伙伴</p>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">

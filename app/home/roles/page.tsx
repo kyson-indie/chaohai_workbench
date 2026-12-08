@@ -6,7 +6,7 @@ export default function RolesPage() {
     <div className="mx-auto max-w-6xl px-8 py-6">
       <div className="mb-5">
         <h1 className="text-xl font-bold text-gray-900">成员角色</h1>
-        <p className="mt-1 text-sm text-gray-500">潮海团队的角色分组与成员名单（静态展示）</p>
+        <p className="mt-1 text-sm text-gray-500">潮海团队的角色分组与成员名单</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
