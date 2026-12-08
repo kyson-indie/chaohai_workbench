@@ -121,6 +121,11 @@ export default function CustomerDetailPage() {
   const [settling, setSettling] = useState(false);
   const [settleError, setSettleError] = useState<string | null>(null);
 
+  // 当前展开的事项（record_id）：点事项卡片展开详情与跟进操作，再点收起
+  const [openItem, setOpenItem] = useState<string | null>(null);
+  // 新建跟进的关联事项：由事项详情内的「跟进」按钮传入；null 表示售前域兜底逻辑
+  const [trackTarget, setTrackTarget] = useState<DomainItemGroup | null>(null);
+
   useEffect(() => {
     fetch("/api/operations/customers", {
       method: "PUT",
@@ -181,30 +186,30 @@ export default function CustomerDetailPage() {
     setCreating(true);
     setCreateError(null);
     try {
-      // 关联事项：取该域页签里第一条记录的「事项 record_id」（itemRecordId 来自事项表，
-      // 与跟进记录自身 recordId 不同；写错会把跟进挂到错误的事项上）
-      const firstItem = (data?.domains[tab] ?? []).find((t) => t.itemRecordId);
-      if (!firstItem?.itemRecordId) {
-        // 该域还没有事项：直接引导到「新建事项」弹窗（事项+首条跟进一次建完）
+      // 关联事项：目标/风险/机会域必须选具体事项（由事项详情「跟进」按钮传入 trackTarget）；
+      // 售前域无事项表，直接写该域跟进表
+      let itemRecordId: string | null = trackTarget?.recordId ?? null;
+      if (ITEM_META[tab] && !itemRecordId) {
         setShowNew(false);
-        openItemModal(true);
+        setCreateError(`请先在列表中点开一个${ITEM_META[tab].label}，再在其详情里添加跟进`);
         return;
-      }
+        }
       const res = await fetch("/api/operations/tracking", {
-        method: "POST",
+      method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          domain: tab,
-          itemRecordId: firstItem.itemRecordId,
+        domain: tab,
+          itemRecordId,
           plan: newForm.plan,
           dueDate: newForm.dueDate,
           note: newForm.note || undefined,
-        }),
-      });
+          }),
+        });
       const json = (await res.json()) as { recordId?: string; error?: string };
       if (!res.ok || !json.recordId) throw new Error(json.error ?? "保存失败");
       setShowNew(false);
       setNewForm({ plan: "", dueDate: "", note: "" });
+      setTrackTarget(null);
       setReloadFlag((f) => f + 1);
     } catch (e) {
       setCreateError(e instanceof Error ? e.message : "保存失败");
@@ -346,101 +351,145 @@ export default function CustomerDetailPage() {
             ))}
           </div>
           <div className="flex gap-2">
-            {/* 目标/风险/机会域可新建事项（写回多维表格事项表）；售前域事项在售前首页，暂不提供 */}
-            {ITEM_META[tab] && (
-          <button
-            onClick={() => openItemModal()}
-          className="h-8 rounded-lg border border-[#3370ff] px-4 text-sm font-medium text-[#3370ff] transition hover:bg-blue-50 dark:text-[#5c8bff] dark:hover:bg-[#3370ff]/10"
-        >
-新建{ITEM_META[tab].label}
-        </button>
-          )}
-                <button
-                  onClick={() => setShowNew(true)}
-                  className="h-8 rounded-lg bg-[#3370ff] px-4 text-sm font-medium text-white transition hover:bg-[#2b5fe3]"
-                >
-                  新建跟进
-                </button>
-              </div>
-            </div>
-
-            <ul className="mt-4 divide-y divide-gray-50 dark:divide-gray-800">
-              {/* 目标/风险/机会域：按事项分组展示（事项卡片 + 其下跟进），事项关联按 record_id
-                即时可见（2026-12-08 根治「创建了但工作台不显示」——原按 lookup 文本过滤，公式异步延迟导致漏新记录） */}
-                  {ITEM_META[tab] &&
-                  (data.items?.[tab] ?? []).map((g) => (
-                    <li key={g.recordId} className="py-3">
-                      <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
-                  {g.type ?? "（无类型）"}
-                {g.level ? <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">{g.level}</span> : null}
-              </p>
-          {g.status ? (
-            <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-gray-700 dark:text-gray-300 dark:text-gray-400">{g.status}</span>
-              ) : null}
-                </div>
-                {g.description ? <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{g.description}</p> : null}
-                  <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
-                  预计完成 {fmtDate(g.dueDate)} · 跟进 {g.trackings.length} 条
-                </p>
-              {g.trackings.length > 0 && (
-              <ul className="mt-2 space-y-1 rounded-lg bg-gray-50 p-2 dark:bg-gray-800">
-                {g.trackings.map((t) => (
-                  <li key={t.recordId} className="flex items-center justify-between gap-2 text-xs">
-                    <span className="truncate text-gray-700 dark:text-gray-300">
-                      {t.plan ?? "（无计划内容）"} · {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
-                      {t.result ? ` · 成果：${t.result.slice(0, 30)}` : ""}
-                        </span>
-                        {t.status ? (
-                  <span className="shrink-0 text-gray-500">{t.status}</span>
-                ) : (
+            {/* 目标/风险/机会域可新建事项（写回多维表格事项表）；售前域事项在售前首页，暂不提供。
+            跟进入口不放在列表外侧：跟进必须挂在具体事项上（在事项详情里添加）；售前域跟进无事项可挂，保留独立入口 */}
+          {ITEM_META[tab] && (
+            <button
+          onClick={() => openItemModal()}
+        className="h-8 rounded-lg border border-[#3370ff] px-4 text-sm font-medium text-[#3370ff] transition hover:bg-blue-50 dark:text-[#5c8bff] dark:hover:bg-[#3370ff]/10"
+>
+        新建{ITEM_META[tab].label}
+          </button>
+                )}
+                  {!ITEM_META[tab] && (
                   <button
                 onClick={() => {
-              setSettleTarget(t);
-                setSettleForm({ result: "", statusNote: "" });
-                  }}
-                    className="shrink-0 text-[#3370ff] hover:underline dark:text-[#5c8bff]"
-                    >
+                  setTrackTarget(null);
+                setShowNew(true);
+              }}
+            className="h-8 rounded-lg bg-[#3370ff] px-4 text-sm font-medium text-white transition hover:bg-[#2b5fe3]"
+>
+            新建跟进
+              </button>
+                )}
+                  </div>
+                  </div>
+
+                      <ul className="mt-4 divide-y divide-gray-50 dark:divide-gray-800">
+                    {/* 目标/风险/机会域：按事项分组展示，点击事项展开详情（说明、等级、状态、跟进列表与操作）。
+                  事项关联按 record_id 即时可见（2026-12-08 根治「创建了但工作台不显示」——原按 lookup 文本过滤，公式异步延迟导致漏新记录） */}
+                {ITEM_META[tab] &&
+              (data.items?.[tab] ?? []).map((g) => {
+          const expanded = openItem === g.recordId;
+            return (
+              <li key={g.recordId} className="py-3">
+                {/* 事项卡片（点击展开/收起详情与跟进操作） */}
+                <button
+                  type="button"
+                  onClick={() => setOpenItem(expanded ? null : g.recordId)}
+                aria-expanded={expanded}
+              className="w-full text-left"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+                    {g.type ?? "（无类型）"}
+                      {g.level ? <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">{g.level}</span> : null}
+                      </p>
+                        <span className="flex shrink-0 items-center gap-2">
+                        {g.status ? (
+                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-gray-700 dark:text-gray-300">{g.status}</span>
+                ) : null}
+                  <span className="text-xs text-gray-400">{expanded ? "收起 ▲" : "展开 ▼"}</span>
+                </span>
+              </div>
+                {g.description ? <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{g.description}</p> : null}
+                  <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+                    预计完成 {fmtDate(g.dueDate)} · 跟进 {g.trackings.length} 条
+                    </p>
+                  </button>
+
+                {/* 事项详情（展开时显示）：跟进列表 + 完成操作 + 添加跟进入口 */}
+                  {expanded && (
+                <div className="mt-2 rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
+              {g.trackings.length > 0 && (
+            <ul className="space-y-2">
+          {g.trackings.map((t) => (
+        <li key={t.recordId} className="rounded-lg bg-white px-3 py-2 text-xs dark:bg-gray-900">
+          <p className="text-gray-700 dark:text-gray-300">
+          {t.plan ?? "（无计划内容）"} · {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
+            </p>
+              {t.result ? <p className="mt-0.5 text-gray-500 dark:text-gray-400">成果：{t.result}</p> : null}
+              <div className="mt-1 flex items-center justify-end gap-3">
+                {t.status ? (
+                  <span className="shrink-0 text-gray-500">{t.status}</span>
+                ) : (
+              <button
+            onClick={() => {
+          setSettleTarget(t);
+          setSettleForm({ result: "", statusNote: "" });
+            }}
+              className="shrink-0 text-[#3370ff] hover:underline dark:text-[#5c8bff]"
+                >
                   完成
                   </button>
-                )}
+                    )}
+                    </div>
                   </li>
                 ))}
-              </ul>
-            )}
-          </li>
-        ))}
-          {/* 事项列表为空或非事项域（售前）时展示独立跟进列表 */}
-          {(tabItems.length === 0 && (!ITEM_META[tab] || (data.items?.[tab] ?? []).length === 0)) && (
-            <li className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">
-              该域暂无记录
-              {ITEM_META[tab] && (
-                <button onClick={() => openItemModal()} className="ml-2 text-[#3370ff] hover:underline dark:text-[#5c8bff]">
-                  先新建一个{ITEM_META[tab].label} →
-                </button>
-              )}
-            </li>
-          )}
-          {(!ITEM_META[tab] || (data.items?.[tab] ?? []).length === 0) &&
-            tabItems.map((t) => (
-              <li key={t.recordId} className="flex items-center justify-between gap-4 py-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm text-gray-800 dark:text-gray-200">{t.plan ?? "（无计划内容）"}</p>
-                  <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
-                    {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
-                    {t.result ? ` · 成果：${t.result.slice(0, 40)}` : ""}
-                  </p>
-                </div>
-                {t.status ? (
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                      t.status === "完成"
-                        ? "bg-green-50 text-green-600 dark:bg-green-950/60 dark:text-green-400"
-                        : t.status === "暂挂"
-                          ? "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400"
-                          : "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300"
-                    }`}
-                  >
+                </ul>
+                  )}
+                    {g.trackings.length === 0 && (
+                      <p className="text-xs text-gray-400 dark:text-gray-500">该事项还没有跟进记录</p>
+                        )}
+                        <div className="mt-2 flex justify-end">
+                          <button
+                          onClick={() => {
+                    setTrackTarget(g);
+                  setNewForm({ plan: "", dueDate: "", note: "" });
+                                                  setCreateError(null);
+                                                  setShowNew(true);
+                                                }}
+                                                className="rounded-lg border border-[#3370ff] px-3 py-1 text-xs font-medium text-[#3370ff] transition hover:bg-blue-50 dark:text-[#5c8bff] dark:hover:bg-[#3370ff]/10"
+                                              >
+                                                跟进此{ITEM_META[tab].label}
+                                              </button>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </li>
+                                      );
+                                    })}
+                            {/* 事项列表为空或非事项域（售前）时展示独立跟进列表 */}
+                            {(tabItems.length === 0 && (!ITEM_META[tab] || (data.items?.[tab] ?? []).length === 0)) && (
+                              <li className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">
+                                该域暂无记录
+                                {ITEM_META[tab] && (
+                                  <button onClick={() => openItemModal()} className="ml-2 text-[#3370ff] hover:underline dark:text-[#5c8bff]">
+                                    先新建一个{ITEM_META[tab].label} →
+                                  </button>
+                                )}
+                              </li>
+                            )}
+                            {(!ITEM_META[tab] || (data.items?.[tab] ?? []).length === 0) &&
+                              tabItems.map((t) => (
+                                <li key={t.recordId} className="flex items-center justify-between gap-4 py-3">
+                                  <div className="min-w-0">
+                                    <p className="truncate text-sm text-gray-800 dark:text-gray-200">{t.plan ?? "（无计划内容）"}</p>
+                                    <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+                                      {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
+                                      {t.result ? ` · 成果：${t.result.slice(0, 40)}` : ""}
+                                    </p>
+                                  </div>
+                                  {t.status ? (
+                                    <span
+                                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
+                                        t.status === "完成"
+                                          ? "bg-green-50 text-green-600 dark:bg-green-950/60 dark:text-green-400"
+                                          : t.status === "暂挂"
+                                            ? "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400"
+                                            : "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300"
+                                      }`}
+                                    >
                     {t.status}
                   </span>
                 ) : (
@@ -469,7 +518,9 @@ export default function CustomerDetailPage() {
           >
             <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">新建{DOMAIN_TABS.find((t) => t.key === tab)?.label}跟进</h3>
             <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-              保存后直接写入多维表格《潮海-客户盘点》，关联事项为该客户在本域的事项；负责人默认我
+              {trackTarget
+            ? `保存后直接写入多维表格《潮海-客户盘点》，关联事项：${trackTarget.type ?? "（无类型）"}；负责人默认我`
+                : "保存后直接写入多维表格《潮海-客户盘点》；负责人默认我"}
             </p>
 
             <div className="mt-4 space-y-3">
