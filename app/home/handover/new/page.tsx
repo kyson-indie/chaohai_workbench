@@ -84,7 +84,7 @@ export default function NewHandoverProjectPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-8 py-6">
+    <div className="mx-auto max-w-2xl px-3 py-6 md:px-8">
       <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">添加交接项目</h1>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">只需填写客户企业名称即可保存，其余信息可稍后在详情页补充</p>
 
@@ -108,7 +108,7 @@ export default function NewHandoverProjectPage() {
         </button>
 
         {showExtra && (
-          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4 dark:border-gray-800">
+          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 dark:border-gray-800">
             <div>
               <label className="block text-sm text-gray-600 dark:text-gray-300">飞书版本</label>
               <input value={form.feishu_edition} onChange={set("feishu_edition")} className={`mt-1 ${inputCls}`} />

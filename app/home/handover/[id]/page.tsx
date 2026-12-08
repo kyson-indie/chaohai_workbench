@@ -69,7 +69,7 @@ export default async function HandoverDetailPage({ params }: { params: { id: str
     }));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 px-8 py-6">
+    <div className="mx-auto max-w-4xl space-y-5 px-3 py-6 md:px-8">
       <div className="flex items-center gap-3">
         <Link href="/home/handover" className="text-sm text-[#3370ff] hover:underline dark:text-[#5c8bff]">
           ← 返回项目池
@@ -84,7 +84,7 @@ export default async function HandoverDetailPage({ params }: { params: { id: str
 
       <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
         <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">项目基础信息</h2>
-        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+        <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           {BASIC_FIELDS.map(({ key, label }) => {
             const value = (project as unknown as Record<string, unknown>)[key];
             return (

@@ -297,7 +297,7 @@ export default function CustomerDetailPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 px-8 py-6">
+    <div className="mx-auto max-w-4xl space-y-5 px-3 py-6 md:px-8">
       <Link href="/home/operations/customers" className="text-sm text-[#3370ff] hover:underline dark:text-[#5c8bff]">
         ← 返回客户列表
       </Link>
@@ -320,7 +320,7 @@ export default function CustomerDetailPage() {
 
       <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
         <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">客户主档</h2>
-        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+        <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           {data.extraFields.map(({ label, value }) => (
             <div key={label} className="flex gap-2">
               <dt className="w-24 shrink-0 text-gray-500 dark:text-gray-400">{label}</dt>
@@ -331,8 +331,8 @@ export default function CustomerDetailPage() {
       </section>
 
       <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-        <div className="flex items-center justify-between">
-          <div className="flex gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
             {DOMAIN_TABS.map((t) => (
               <button
                 key={t.key}
@@ -460,9 +460,9 @@ export default function CustomerDetailPage() {
       </section>
 
       {showNew && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setShowNew(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center" onClick={() => setShowNew(false)}>
           <div
-            className="w-96 rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800"
+            className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto rounded-t-xl bg-white p-5 shadow-xl sm:w-96 sm:rounded-xl sm:p-6 dark:bg-gray-800"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
@@ -520,9 +520,9 @@ export default function CustomerDetailPage() {
       )}
 
       {showItem && ITEM_META[tab] && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setShowItem(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center" onClick={() => setShowItem(false)}>
           <div
-            className="max-h-[85vh] w-[28rem] overflow-y-auto rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800"
+            className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto rounded-t-xl bg-white p-5 shadow-xl sm:w-[28rem] sm:rounded-xl sm:p-6 dark:bg-gray-800"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
@@ -641,10 +641,10 @@ export default function CustomerDetailPage() {
 
       {settleTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center"
           onClick={() => setSettleTarget(null)}
         >
-          <div className="w-96 rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+          <div className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto rounded-t-xl bg-white p-5 shadow-xl sm:w-96 sm:rounded-xl sm:p-6 dark:bg-gray-800" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">处理跟进</h3>
             <p className="mt-1 truncate text-xs text-gray-400 dark:text-gray-500">「{settleTarget.plan ?? ""}」</p>
 

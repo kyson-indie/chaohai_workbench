@@ -60,7 +60,7 @@ export default function OperationsTodoPage() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-6xl px-8 py-6">
+      <div className="mx-auto max-w-6xl px-3 py-6 md:px-8">
         <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">
           {error}
           <p className="mt-1 text-xs text-red-400 dark:text-red-500">常见原因：尚未重新登录（需要重新授权以获得表格访问权限）</p>
@@ -89,7 +89,7 @@ export default function OperationsTodoPage() {
         </p>
       </div>
 
-      <div className="mb-4 flex gap-3">
+      <div className="mb-4 flex flex-wrap gap-2">
         {(
           [
             ["all", `全部 ${data.items.length}`],
@@ -112,7 +112,7 @@ export default function OperationsTodoPage() {
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-800 dark:bg-gray-900">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400">
@@ -131,7 +131,7 @@ export default function OperationsTodoPage() {
               </tr>
             )}
             {items.map((t) => (
-              <tr key={`${t.domain}-${t.recordId}`} className="border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-800 dark:hover:bg-gray-800/60">
+              <tr key={`${t.domain}-${t.recordId}`} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-800 dark:hover:bg-gray-800/60">
                 <td className="px-4 py-3 text-gray-800 dark:text-gray-200">{t.customerName ?? "—"}</td>
                 <td className="px-4 py-3">
                   <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">{t.domainLabel}</span>

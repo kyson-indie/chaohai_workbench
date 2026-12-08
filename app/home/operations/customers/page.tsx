@@ -60,7 +60,7 @@ export default function OperationsCustomersPage() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-6xl px-8 py-6">
+      <div className="mx-auto max-w-6xl px-3 py-6 md:px-8">
         <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">{error}</div>
       </div>
     );
@@ -84,12 +84,12 @@ export default function OperationsCustomersPage() {
         </div>
       </div>
 
-      <div className="mb-4 flex gap-3">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="搜索客户名称…"
-          className="h-9 w-64 rounded-lg border border-gray-200 px-3 text-sm outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+          className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none transition focus:border-[#3370ff] sm:w-64 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
         />
         <select
           value={csmFilter}
@@ -105,7 +105,7 @@ export default function OperationsCustomersPage() {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-800 dark:bg-gray-900">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400">
@@ -126,7 +126,7 @@ export default function OperationsCustomersPage() {
               </tr>
             )}
             {list.map((c) => (
-              <tr key={c.recordId} className="border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-800 dark:hover:bg-gray-800/60">
+              <tr key={c.recordId} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-800 dark:hover:bg-gray-800/60">
                 <td className="px-4 py-3">
                   <Link href={`/home/operations/customers/${c.recordId}`} className="font-medium text-[#3370ff] hover:underline dark:text-[#5c8bff]">
                     {c.customerName}
