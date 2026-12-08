@@ -239,30 +239,32 @@ export function cellPersonName(value: unknown): string | null {
 }
 
 /** 关联单元格 → 关联的 record_id 列表。
- * 兼容实测到的全部返回形状（2026-12-08 实测「服务单」link 字段为对象形状）：
- * - 对象 `{record_ids: ["recXXX"], table_id, text}`（事项表服务单、跟进表事项关联均为此形状）
+ * 兼容实测到的全部返回形状（2026-12-08 逐形状实测）：
+ * - 数组包对象 [{record_ids:[...], table_id, text}]（博瑞迪机会的服务单即此形状——数组里每个元素是含 record_ids 的对象）
+ * - 顶层对象 {record_ids:[...], table_id, text}
  * - 数组 ["recXXX"]
  * - 数组 [{record_id: "recXXX"}] */
+function linkItemIds(v: unknown): string[] {
+  if (typeof v === "string") return [v];
+  if (v && typeof v === "object") {
+    // 对象元素：取 record_ids 数组
+    const ids = (v as { record_ids?: unknown }).record_ids;
+    if (Array.isArray(ids)) return ids.filter((x): x is string => typeof x === "string");
+    // 兼容 {record_id: "recXXX"} 元素
+    const rid = (v as { record_id?: unknown }).record_id;
+    if (typeof rid === "string") return [rid];
+  }
+  return [];
+}
+
 export function cellLinkIds(value: unknown): string[] {
+  // 顶层对象：直接取 record_ids
   if (value && typeof value === "object" && !Array.isArray(value)) {
-    // 对象形状：取 record_ids 数组
-    const ids = (value as { record_ids?: unknown }).record_ids;
-    if (Array.isArray(ids)) {
-      return ids.filter((v): v is string => typeof v === "string");
-    }
-    return [];
+    return linkItemIds(value);
   }
   if (!Array.isArray(value)) return [];
-  return value
-    .map((v) => {
-      if (typeof v === "string") return v;
-      if (v && typeof v === "object") {
-        const rid = (v as { record_id?: unknown }).record_id;
-        if (typeof rid === "string") return rid;
-      }
-      return null;
-    })
-    .filter((v): v is string => v !== null);
+  // 数组：元素可能是字符串、{record_ids} 对象或 {record_id} 对象
+  return value.flatMap((v) => linkItemIds(v));
 }
 
 /** 日期单元格（Unix 毫秒时间戳）→ ISO 字符串（本地时区）；空返回 null */
