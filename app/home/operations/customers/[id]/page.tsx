@@ -32,6 +32,18 @@ interface DetailResp {
   };
   domains: Record<string, TrackingItem[]>;
   extraFields: { label: string; value: string | null }[];
+  /** 三域事项分组（按服务单 record_id 关联；写入即时可见） */
+  items?: Record<string, DomainItemGroup[]>;
+}
+
+interface DomainItemGroup {
+  recordId: string;
+  type: string | null;
+  description: string | null;
+  status: string | null;
+  dueDate: string | null;
+  level: string | null;
+  trackings: TrackingItem[];
 }
 
 /** 事项域 key → 页签标签（与后端 TRACKING_CONFIG 一致） */
@@ -331,50 +343,97 @@ export default function CustomerDetailPage() {
             </div>
 
             <ul className="mt-4 divide-y divide-gray-50">
-              {tabItems.length === 0 && (
-                <li className="py-6 text-center text-sm text-gray-400">
-                  该域暂无跟进记录
-                  {ITEM_META[tab] && (
-                    <button onClick={() => openItemModal()} className="ml-2 text-[#3370ff] hover:underline">
-                      先新建一个{ITEM_META[tab].label} →
-                    </button>
-                  )}
-                </li>
-              )}
-          {tabItems.map((t) => (
-            <li key={t.recordId} className="flex items-center justify-between gap-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm text-gray-800">{t.plan ?? "（无计划内容）"}</p>
-                <p className="mt-0.5 text-xs text-gray-400">
-                  {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
-                  {t.result ? ` · 成果：${t.result.slice(0, 40)}` : ""}
+              {/* 目标/风险/机会域：按事项分组展示（事项卡片 + 其下跟进），事项关联按 record_id
+                即时可见（2026-12-08 根治「创建了但工作台不显示」——原按 lookup 文本过滤，公式异步延迟导致漏新记录） */}
+                  {ITEM_META[tab] &&
+                  (data.items?.[tab] ?? []).map((g) => (
+                    <li key={g.recordId} className="py-3">
+                      <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-medium text-gray-900">
+                  {g.type ?? "（无类型）"}
+                {g.level ? <span className="ml-2 text-xs text-amber-600">{g.level}</span> : null}
+              </p>
+          {g.status ? (
+            <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">{g.status}</span>
+              ) : null}
+                </div>
+                {g.description ? <p className="mt-0.5 text-xs text-gray-500">{g.description}</p> : null}
+                  <p className="mt-0.5 text-xs text-gray-400">
+                  预计完成 {fmtDate(g.dueDate)} · 跟进 {g.trackings.length} 条
                 </p>
-              </div>
-              {t.status ? (
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                    t.status === "完成"
-                      ? "bg-green-50 text-green-600"
-                      : t.status === "暂挂"
-                        ? "bg-red-50 text-red-600"
-                        : "bg-gray-100 text-gray-500"
-                  }`}
-                >
-                  {t.status}
-                </span>
-              ) : (
-                <button
-                  onClick={() => {
-                    setSettleTarget(t);
-                    setSettleForm({ result: "", statusNote: "" });
+              {g.trackings.length > 0 && (
+              <ul className="mt-2 space-y-1 rounded-lg bg-gray-50 p-2">
+                {g.trackings.map((t) => (
+                  <li key={t.recordId} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate text-gray-700">
+                      {t.plan ?? "（无计划内容）"} · {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
+                      {t.result ? ` · 成果：${t.result.slice(0, 30)}` : ""}
+                        </span>
+                        {t.status ? (
+                  <span className="shrink-0 text-gray-500">{t.status}</span>
+                ) : (
+                  <button
+                onClick={() => {
+              setSettleTarget(t);
+                setSettleForm({ result: "", statusNote: "" });
                   }}
-                  className="shrink-0 rounded-lg border border-[#3370ff] px-3 py-1 text-xs font-medium text-[#3370ff] transition hover:bg-blue-50"
-                >
+                    className="shrink-0 text-[#3370ff] hover:underline"
+                    >
                   完成
+                  </button>
+                )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+          {/* 事项列表为空或非事项域（售前）时展示独立跟进列表 */}
+          {(tabItems.length === 0 && (!ITEM_META[tab] || (data.items?.[tab] ?? []).length === 0)) && (
+            <li className="py-6 text-center text-sm text-gray-400">
+              该域暂无记录
+              {ITEM_META[tab] && (
+                <button onClick={() => openItemModal()} className="ml-2 text-[#3370ff] hover:underline">
+                  先新建一个{ITEM_META[tab].label} →
                 </button>
               )}
             </li>
-          ))}
+          )}
+          {(!ITEM_META[tab] || (data.items?.[tab] ?? []).length === 0) &&
+            tabItems.map((t) => (
+              <li key={t.recordId} className="flex items-center justify-between gap-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-gray-800">{t.plan ?? "（无计划内容）"}</p>
+                  <p className="mt-0.5 text-xs text-gray-400">
+                    {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
+                    {t.result ? ` · 成果：${t.result.slice(0, 40)}` : ""}
+                  </p>
+                </div>
+                {t.status ? (
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
+                      t.status === "完成"
+                        ? "bg-green-50 text-green-600"
+                        : t.status === "暂挂"
+                          ? "bg-red-50 text-red-600"
+                          : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    {t.status}
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setSettleTarget(t);
+                      setSettleForm({ result: "", statusNote: "" });
+                    }}
+                    className="shrink-0 rounded-lg border border-[#3370ff] px-3 py-1 text-xs font-medium text-[#3370ff] transition hover:bg-blue-50"
+                  >
+                    完成
+                  </button>
+                )}
+              </li>
+            ))}
         </ul>
       </section>
 

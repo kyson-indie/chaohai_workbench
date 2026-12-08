@@ -349,11 +349,12 @@ function currentUserName(userId: number): string {
   return row?.name ?? "";
 }
 
-/** 客户详情：主档字段 + 四域条目（该客户关联的） */
+/** 客户详情：主档字段 + 四域条目（该客户关联的）+ 三域事项分组（按服务单 record_id 关联） */
 export async function customerDetail(userId: number, customerRecordId: string): Promise<{
   customer: CustomerCard;
   domains: Record<DomainKey, TrackingItem[]>;
   extraFields: { label: string; value: string | null }[];
+  items: Record<string, DomainItemGroup[]>;
 } | null> {
   const token = await getUserAccessToken(userId);
   // 详情页需要主档全部展示字段（限定字段拉取 + 短缓存）
@@ -390,26 +391,92 @@ export async function customerDetail(userId: number, customerRecordId: string): 
     { label: "关注人", value: cellText(f["关注人"]) },
   ];
 
-  // 四域条目：先拉全部跟进表条目，再按「事项归属客户」过滤。
-  // 判定方式：跟进条目的 customerName（lookup）等于该客户的简称；或其关联事项
-  // （服务单→客户 / 风险→服务单→客户）链路太长，直接用 customerName 匹配已够准。
-  const domains: Record<DomainKey, TrackingItem[]> = {
+  // 四域数据（2026-12-08 重构：按 record_id 精确关联，不再依赖 lookup 文本）。
+  // 原实现按跟进表的「客户简称 lookup」文本过滤——lookup 公式是飞书异步计算的，
+  // 新写入的记录在公式算完之前 customerName 为空，被过滤漏掉（「创建了但工作台不显示」的根因）。
+  // 现改为：三张事项表按「服务单 link」的 record_id 直接匹配客户；跟进按「事项 link」的
+    // record_id 挂到对应事项下；售前域沿用客户简称匹配（售前首页与客户首页无直接关联）。
+    const domains: Record<DomainKey, TrackingItem[]> = {
     target: [],
     risk: [],
-    opportunity: [],
-    presales: [],
+  opportunity: [],
+  presales: [],
   };
-  const shortName = customer.customerShort ?? customer.customerName;
   const domainList: DomainKey[] = ["target", "risk", "opportunity", "presales"];
-  const all = (
-    await Promise.all(domainList.map((d) => loadDomainTrackings(token, userId, d)))
+    const all = (
+  await Promise.all(domainList.map((d) => loadDomainTrackings(token, userId, d)))
   ).flat();
-  for (const t of all) {
+    const shortName = customer.customerShort ?? customer.customerName;
+
+  // 三张事项表的字段清单（按服务单 record_id 关联客户）
+  const ITEM_READ_FIELDS: Record<string, string[]> = {
+  target: ["服务目标*", "目标说明", "预计完成*", "进度状态", "服务单*"],
+risk: ["风险类型*", "根因*", "预计完成", "状态", "服务单", "风险等级"],
+    opportunity: ["机会类型", "机会说明", "预计完成", "状态", "服务单", "机会等级"],
+  };
+  const itemTables: Record<string, { tableId: string; serviceField: string; typeField: string; descField: string; statusField: string; dueField: string; levelField?: string }> = {
+    target: { tableId: "tblqjNEl6dHg6G6L", serviceField: "服务单*", typeField: "服务目标*", descField: "目标说明", statusField: "进度状态", dueField: "预计完成*" },
+    risk: { tableId: "tblGiCEnaHmOCcPb", serviceField: "服务单", typeField: "风险类型*", descField: "根因*", statusField: "状态", dueField: "预计完成", levelField: "风险等级" },
+    opportunity: { tableId: "tbl77PmAW0IrYxkr", serviceField: "服务单", typeField: "机会类型", descField: "机会说明", statusField: "状态", dueField: "预计完成", levelField: "机会等级" },
+  };
+
+  // 域内事项（按服务单 record_id 过滤）+ 该事项下的跟进
+  const items: Record<string, DomainItemGroup[]> = {};
+  for (const [dom, tbl] of Object.entries(itemTables)) {
+    const itemRecords = await cachedListAll(token, userId, APP_TOKEN, tbl.tableId, ITEM_READ_FIELDS[dom]);
+    const groups: DomainItemGroup[] = [];
+    for (const r of itemRecords) {
+      const f = r.fields;
+      const svcIds = cellLinkIds(f[tbl.serviceField]);
+      if (!svcIds.includes(customerRecordId)) continue;
+      groups.push({
+        recordId: r.record_id,
+        type: cellText(f[tbl.typeField]),
+        description: cellText(f[tbl.descField]),
+        status: cellText(f[tbl.statusField]),
+        dueDate: cellDate(f[tbl.dueField]),
+        level: tbl.levelField ? cellText(f[tbl.levelField]) : null,
+        trackings: [],
+      });
+    }
+    // 把跟进按事项 record_id 挂进去（跟进的 itemRecordId 来自事项 link 字段，写入即时可读）
+    const domTrackings = all.filter((t) => t.domain === dom);
+    for (const g of groups) {
+      g.trackings = domTrackings.filter((t) => t.itemRecordId === g.recordId);
+    }
+    // 不属于任何事项的跟进（历史数据/关联缺失）仍按客户名匹配兜底显示
+    const shortName2 = shortName;
+    for (const t of domTrackings) {
+      if (!groups.some((g) => g.recordId === t.itemRecordId)) {
+        if (t.customerName && (t.customerName === shortName2 || t.customerName === customer.customerName)) {
+          domains[dom as DomainKey].push(t);
+        }
+      }
+    }
+    items[dom] = groups;
+  }
+  // 售前域：无事项表，沿用客户名匹配
+  for (const t of all.filter((x) => x.domain === "presales")) {
     if (t.customerName && (t.customerName === shortName || t.customerName === customer.customerName)) {
-      domains[t.domain].push(t);
+      domains.presales.push(t);
+    }
   }
-  }
-  return { customer, domains, extraFields };
+  return { customer, domains, extraFields, items };
+}
+
+/** 域内事项（目标/风险/机会）+ 其下挂的跟进（详情页按事项分组展示） */
+export interface DomainItemGroup {
+  recordId: string;
+  /** 事项类型（服务目标* / 风险类型* / 机会类型） */
+  type: string | null;
+  /** 说明（目标说明/根因/机会说明） */
+  description: string | null;
+  status: string | null;
+  dueDate: string | null;
+  /** 等级（风险/机会 P0-P3；目标无） */
+  level: string | null;
+  /** 该事项下的跟进记录 */
+  trackings: TrackingItem[];
 }
 
 /** 新建跟进：写对应域的跟进表，自动带事项关联与负责人 */
@@ -429,7 +496,8 @@ export async function createTracking(params: {
   const fields: Record<string, unknown> = {
     [cfg.planField]: params.plan,
     [cfg.dueField]: dateToTimestamp(params.dueDate),
-    [cfg.itemField]: [{ record_id: params.itemRecordId }],
+    // 事项关联（link 字段）必须写字符串数组 ["recXXX"]——对象格式报 1254074（2026-12-08 实测）
+    [cfg.itemField]: [params.itemRecordId],
   };
   if (params.ownerOpenId) fields["负责人"] = [{ id: params.ownerOpenId }];
   if (params.note) fields["计划说明"] = params.note;
