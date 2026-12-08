@@ -148,6 +148,17 @@ export default function CustomerDetailPage() {
 
   const tabItems = useMemo(() => data?.domains[tab] ?? [], [data, tab]);
 
+  /** 页签计数口径与页面实际展示一致：
+   * 目标/风险/机会域 = 事项数 + 未挂事项的兜底跟进数；售前域 = 跟进条数。
+   * 2026-12-08 修复：此前只数 domains，而后端重构后 domains 仅存兜底跟进，
+   * 事项都在 items 分组里，导致页签数字恒为 0 */
+  const tabCount = (key: string): number => {
+    if (!data) return 0;
+    const fallback = (data.domains[key] ?? []).length;
+    if (!ITEM_META[key]) return fallback; // 售前域：无事项表，跟进即内容
+    return (data.items?.[key] ?? []).length + fallback;
+  };
+
   if (error) {
     return (
       <div className="mx-auto max-w-4xl px-8 py-6">
@@ -330,7 +341,7 @@ export default function CustomerDetailPage() {
                   tab === t.key ? "bg-[#3370ff] text-white" : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
                 }`}
               >
-                {t.label}（{(data.domains[t.key] ?? []).length}）
+                {t.label}（{tabCount(t.key)}）
               </button>
             ))}
           </div>
