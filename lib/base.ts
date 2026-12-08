@@ -238,8 +238,20 @@ export function cellPersonName(value: unknown): string | null {
   return cellText(first?.name);
 }
 
-/** 关联单元格 → 关联的 record_id 列表（兼容 [{record_id}] 与 ["recXXX"] 两种返回） */
+/** 关联单元格 → 关联的 record_id 列表。
+ * 兼容实测到的全部返回形状（2026-12-08 实测「服务单」link 字段为对象形状）：
+ * - 对象 `{record_ids: ["recXXX"], table_id, text}`（事项表服务单、跟进表事项关联均为此形状）
+ * - 数组 ["recXXX"]
+ * - 数组 [{record_id: "recXXX"}] */
 export function cellLinkIds(value: unknown): string[] {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    // 对象形状：取 record_ids 数组
+    const ids = (value as { record_ids?: unknown }).record_ids;
+    if (Array.isArray(ids)) {
+      return ids.filter((v): v is string => typeof v === "string");
+    }
+    return [];
+  }
   if (!Array.isArray(value)) return [];
   return value
     .map((v) => {
