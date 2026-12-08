@@ -11,9 +11,18 @@ cd "$APP_DIR"
 
 LOG_TAG="[mirror-push $(date '+%F %T')]"
 WEBHOOK_FILE="deploy/.alert-webhook"
+# 告警去重：同一天最多告一次（避免网络持续故障时每 10 分钟轰炸飞书群）
+STATE_FILE=".mirror-push-state"
 
 send_alert() {
   local text="$1"
+  TODAY=$(date '+%F')
+  LAST_ALERT=$(sed -n '1p' "$STATE_FILE" 2>/dev/null)
+  if [ "$LAST_ALERT" = "$TODAY" ]; then
+    echo "$LOG_TAG 今日已告警过，跳过飞书通知"
+    return 0
+  fi
+  printf '%s\n%s\n' "$TODAY" "$(date '+%s')" >"$STATE_FILE"
   if [ -f "$WEBHOOK_FILE" ]; then
     local url
     url=$(head -n1 "$WEBHOOK_FILE" | tr -d '[:space:]')
