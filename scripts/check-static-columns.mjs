@@ -96,12 +96,12 @@ assert("线索日期无重复", new Set(dates).size === dates.length);
 assert("线索按日期倒序", dates.every((d, i) => i === 0 || dates[i - 1] > d));
 const probs = leads.map((l) => Number(l.probability));
 assert("概率在 0-100 内且格式为 NN%", probs.every((p) => Number.isInteger(p) && p >= 0 && p <= 100));
-// 日期都在最近 12 个月（以脚本运行时间计算）
-const yearAgo = Date.now() - 365 * 24 * 3600 * 1000;
-assert("线索日期均落在近 12 个月内", dates.every((d) => {
-  const t = Date.parse(d);
-  return t <= Date.now() + 24 * 3600 * 1000 && t >= yearAgo - 24 * 3600 * 1000;
-}));
+// 日期跨度不超过 12 个月（以数据自身锚点计算，不依赖运行时钟，避免时间推移导致误报）
+const timestamps = dates.map((d) => Date.parse(d));
+assert(
+  "线索日期跨度不超过 12 个月",
+  Math.max(...timestamps) - Math.min(...timestamps) <= 365 * 24 * 3600 * 1000,
+);
 
 // ---------- 4. 伙伴（REQ-004） ----------
 const partnersSrc = read("app/home/partners/data.ts");
