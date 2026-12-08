@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const user = getSessionUser();
   if (!user) return NextResponse.json({ error: "未登录" }, { status: 401 });
 
-  const body = (await request.json()) as {
+  let body: {
     domain?: string;
     itemRecordId?: string;
     plan?: string;
@@ -22,6 +22,11 @@ export async function POST(request: Request) {
     note?: string;
     ownerMe?: boolean;
   };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return NextResponse.json({ error: "请求解析失败" }, { status: 400 });
+  }
 
   if (!body.domain || !(body.domain in TRACKING_CONFIG)) {
     return NextResponse.json({ error: "业务域参数不正确" }, { status: 400 });

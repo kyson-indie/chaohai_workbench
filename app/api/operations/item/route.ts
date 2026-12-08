@@ -8,11 +8,18 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   const user = getSessionUser();
   if (!user) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  let body: Record<string, unknown>;
   try {
-    const body = (await req.json()) as Record<string, unknown>;
-    return await handle(user.id, body);
+    body = (await req.json()) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "请求解析失败" }, { status: 400 });
+  }
+  try {
+    return await handle(user.id, body);
+  } catch (e) {
+    // 业务错误（如 BaseApiError 1254074 参数错误）原样透出，不再吞成「请求解析失败」
+    const msg = e instanceof Error ? e.message : "保存失败";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 

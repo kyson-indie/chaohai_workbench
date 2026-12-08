@@ -227,12 +227,11 @@ export function startCacheWarmup(): void {
   const warmup = async () => {
     try {
       const db = getDb();
-      // 最近登录且 token 尚未过期（预热用户与查看用户大概率同一人：单机小团队）
+      // 最近登录用户（不过滤 expires_at：getUserAccessToken 会自动用 refresh_token 续期，
+      // 此前过滤「未过期」导致 token 临期时段预热静默停止、缓存冷掉、用户待办又回到 20 秒冷查）
       const row = db
-        .prepare(
-          `SELECT user_id FROM feishu_user_tokens WHERE expires_at > ? ORDER BY updated_at DESC LIMIT 1`
-        )
-        .get(Date.now() + 60_000) as { user_id: number } | undefined;
+        .prepare(`SELECT user_id FROM feishu_user_tokens ORDER BY updated_at DESC LIMIT 1`)
+        .get() as { user_id: number } | undefined;
       if (!row) return;
       const userId = row.user_id;
       const token = await getUserAccessToken(userId);
@@ -526,11 +525,13 @@ export async function createItem(params: {
   const cfg = ITEM_CONFIG[params.domain];
 
   // 基础字段：类型 + 说明 + 预计完成 + 服务单（关联客户）
+  // 服务单（双向关联 link 字段）必须写字符串数组 ["recXXX"]——对象格式 [{record_id}]
+  // 会报 1254074 Duplex Link field invalid（2026-12-08 实测）
   const fields: Record<string, unknown> = {
     [cfg.typeField]: params.type,
     [cfg.descField]: params.description,
     [cfg.dueField]: dateToTimestamp(params.dueDate),
-    [cfg.serviceField]: [{ record_id: params.customerRecordId }],
+    [cfg.serviceField]: [params.customerRecordId],
   };
   // 等级字段：风险表叫「风险等级」，机会表叫「机会等级」（目标表无等级）
   if (params.level) {
