@@ -83,6 +83,8 @@ export interface TrackingItem {
   status: string | null;
   /** 最新成果（完成跟进时填写） */
   result: string | null;
+  /** 记录最新修改时间（飞书表格自动字段，Unix 毫秒转 ISO；编辑跟进后即时变化） */
+  lastModifiedAt: string | null;
   /** 关联事项 record_id */
   itemRecordId: string | null;
   /** 客户名（lookup，从事项带出） */
@@ -123,6 +125,7 @@ function parseTracking(domain: DomainKey, rec: BaseRecord): TrackingItem {
     itemRecordId: cellLinkIds(f[cfg.itemField])[0] ?? null,
     customerName: cellText(f[cfg.customerField]),
     csmName: cellText(f["CSM"]),
+  lastModifiedAt: rec.last_modified_time ? new Date(rec.last_modified_time).toISOString() : null,
   };
 }
 
@@ -139,7 +142,10 @@ const DOMAIN_FIELDS: Record<DomainKey, string[]> = {
 
 async function loadDomainTrackings(token: string, userId: number, domain: DomainKey): Promise<TrackingItem[]> {
   const cfg = TRACKING_CONFIG[domain];
-  const records = await cachedListAll(token, userId, APP_TOKEN, cfg.tableId, DOMAIN_FIELDS[domain]);
+  // automaticFields：拉记录级 last_modified_time（跟进卡片展示「最新修改时间」用）
+  const records = await cachedListAll(token, userId, APP_TOKEN, cfg.tableId, DOMAIN_FIELDS[domain], {
+    automaticFields: true,
+  });
   return records.map((r) => parseTracking(domain, r));
 }
 
@@ -178,7 +184,8 @@ async function cachedListAll(
   userId: number,
   appToken: string,
   tableId: string,
-  fields: string[]
+  fields: string[],
+  opts?: { automaticFields?: boolean }
 ): Promise<BaseRecord[]> {
   const key = cacheKey(userId, tableId, fields);
   const hit = cache.get(key);
@@ -189,7 +196,7 @@ async function cachedListAll(
     // 旧值先行：立即返回，后台刷新（不阻塞用户）
     if (!hit.refreshing) {
       hit.refreshing = true;
-      void listAllRecords(token, appToken, tableId, fields)
+      void listAllRecords(token, appToken, tableId, fields, opts)
         .then((records) => {
           cache.set(key, { at: Date.now(), records });
         })
@@ -201,7 +208,7 @@ async function cachedListAll(
     return hit.records;
   }
 
-  const records = await listAllRecords(token, appToken, tableId, fields);
+  const records = await listAllRecords(token, appToken, tableId, fields, opts);
   cache.set(key, { at: Date.now(), records });
   return records;
 }
@@ -517,6 +524,32 @@ export async function createTracking(params: {
   // 落表后失效该表缓存，让待办/详情立即看到新记录
   invalidateTable(params.userId, cfg.tableId);
   return recordId;
+}
+
+/** 编辑跟进：更新计划内容/预计完成/计划说明/成果（不改动状态），保存后表格自动字段
+ * last_modified_time 即时变化，详情页展示「最新修改时间」 */
+export async function updateTracking(params: {
+  userId: number;
+  domain: DomainKey;
+  recordId: string;
+  plan: string;
+  dueDate: string;
+  note?: string;
+  result?: string;
+}): Promise<void> {
+  const token = await getUserAccessToken(params.userId);
+  const cfg = TRACKING_CONFIG[params.domain];
+  const fields: Record<string, unknown> = {
+    [cfg.planField]: params.plan,
+    [cfg.dueField]: dateToTimestamp(params.dueDate),
+  };
+  // 计划说明/成果为可选字段：显式传空串时清空，undefined 时不动
+  if (params.note !== undefined) fields["计划说明"] = params.note;
+  if (params.result !== undefined) fields[cfg.resultField] = params.result;
+
+  await updateRecord(token, APP_TOKEN, cfg.tableId, params.recordId, fields);
+  // 落表后失效该表缓存，让待办/详情立即看到修改与新的修改时间
+  invalidateTable(params.userId, cfg.tableId);
 }
 
 /** 完成跟进：写成果并把状态置「完成」；或改为暂挂/取消（状态说明必填） */

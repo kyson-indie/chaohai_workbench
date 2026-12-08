@@ -15,7 +15,9 @@ interface TrackingItem {
   result: string | null;
   customerName: string | null;
   itemRecordId?: string | null;
-}
+/** 记录最新修改时间（飞书自动字段，ISO；编辑保存后即时变化） */
+    lastModifiedAt?: string | null;
+  }
 
 interface DetailResp {
   customer: {
@@ -80,6 +82,14 @@ function fmtDate(iso: string | null): string {
   return iso.slice(0, 10);
 }
 
+/** ISO → 'YYYY-MM-DD HH:mm'（本地时区），用于展示记录最新修改时间 */
+function fmtDateTime(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 const inputCls =
   "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
 const areaCls =
@@ -125,6 +135,12 @@ export default function CustomerDetailPage() {
   const [openItem, setOpenItem] = useState<string | null>(null);
   // 新建跟进的关联事项：由事项详情内的「跟进」按钮传入；null 表示售前域兜底逻辑
   const [trackTarget, setTrackTarget] = useState<DomainItemGroup | null>(null);
+
+  // 编辑跟进弹窗：编辑已有跟进的计划/日期/说明/成果（不改状态），保存后更新修改时间
+  const [editTarget, setEditTarget] = useState<TrackingItem | null>(null);
+  const [editForm, setEditForm] = useState({ plan: "", dueDate: "", note: "", result: "" });
+  const [editing, setEditing] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/operations/customers", {
@@ -271,9 +287,51 @@ export default function CustomerDetailPage() {
     }
   }
 
-  async function submitSettle(status: "完成" | "暂挂" | "取消") {
-    if (!settleTarget) return;
-    if (status === "完成" && !settleForm.result.trim()) return setSettleError("完成跟进需要填写成果");
+  // ---------- 编辑已有跟进：计划内容/预计完成/成果（不改状态、不清说明） ----------
+    function openEditModal(t: TrackingItem) {
+      setEditTarget(t);
+      setEditForm({
+        plan: t.plan ?? "",
+        dueDate: t.dueDate ? t.dueDate.slice(0, 10) : "",
+        note: "",
+        result: t.result ?? "",
+      });
+      setEditError(null);
+    }
+
+    async function submitEdit() {
+      if (!editTarget) return;
+      if (!editForm.plan.trim()) return setEditError("计划内容不能为空");
+      if (!editForm.dueDate) return setEditError("预计完成日期不能为空");
+      setEditing(true);
+      setEditError(null);
+      try {
+        // note 不传（undefined）：表格原「计划说明」保持不动；成果留空同理不清空原值
+        const res = await fetch("/api/operations/tracking/update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            domain: editTarget.domain,
+            recordId: editTarget.recordId,
+            plan: editForm.plan,
+            dueDate: editForm.dueDate,
+            result: editForm.result.trim() || undefined,
+          }),
+        });
+        const json = (await res.json()) as { ok?: boolean; error?: string };
+        if (!res.ok || !json.ok) throw new Error(json.error ?? "保存失败");
+        setEditTarget(null);
+        setReloadFlag((f) => f + 1);
+      } catch (e) {
+        setEditError(e instanceof Error ? e.message : "保存失败");
+      } finally {
+        setEditing(false);
+      }
+    }
+
+    async function submitSettle(status: "完成" | "暂挂" | "取消") {
+      if (!settleTarget) return;
+      if (status === "完成" && !settleForm.result.trim()) return setSettleError("完成跟进需要填写成果");
     if (status !== "完成" && !settleForm.statusNote.trim()) return setSettleError("暂挂/取消需要填写状态说明");
     setSettling(true);
     setSettleError(null);
@@ -419,23 +477,32 @@ export default function CustomerDetailPage() {
           {t.plan ?? "（无计划内容）"} · {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
             </p>
               {t.result ? <p className="mt-0.5 text-gray-500 dark:text-gray-400">成果：{t.result}</p> : null}
-              <div className="mt-1 flex items-center justify-end gap-3">
+              {t.lastModifiedAt ? (
+                <p className="mt-0.5 text-gray-400 dark:text-gray-500">最新修改 {fmtDateTime(t.lastModifiedAt)}</p>
+                  ) : null}
+                <div className="mt-1 flex items-center justify-end gap-3">
+              <button
+            onClick={() => openEditModal(t)}
+          className="shrink-0 text-gray-500 underline-offset-2 hover:text-[#3370ff] hover:underline dark:text-gray-400 dark:hover:text-[#5c8bff]"
+          >
+            编辑
+              </button>
                 {t.status ? (
                   <span className="shrink-0 text-gray-500">{t.status}</span>
-                ) : (
-              <button
-            onClick={() => {
-          setSettleTarget(t);
-          setSettleForm({ result: "", statusNote: "" });
-            }}
-              className="shrink-0 text-[#3370ff] hover:underline dark:text-[#5c8bff]"
-                >
-                  完成
-                  </button>
-                    )}
-                    </div>
-                  </li>
-                ))}
+                  ) : (
+                    <button
+                    onClick={() => {
+                  setSettleTarget(t);
+                setSettleForm({ result: "", statusNote: "" });
+                      }}
+                        className="shrink-0 text-[#3370ff] hover:underline dark:text-[#5c8bff]"
+                          >
+                        完成
+                            </button>
+                              )}
+                              </div>
+                            </li>
+                          ))}
                 </ul>
                   )}
                     {g.trackings.length === 0 && (
@@ -470,41 +537,58 @@ export default function CustomerDetailPage() {
                                 )}
                               </li>
                             )}
-                            {(!ITEM_META[tab] || (data.items?.[tab] ?? []).length === 0) &&
-                              tabItems.map((t) => (
-                                <li key={t.recordId} className="flex items-center justify-between gap-4 py-3">
-                                  <div className="min-w-0">
-                                    <p className="truncate text-sm text-gray-800 dark:text-gray-200">{t.plan ?? "（无计划内容）"}</p>
-                                    <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
-                                      {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
-                                      {t.result ? ` · 成果：${t.result.slice(0, 40)}` : ""}
-                                    </p>
-                                  </div>
-                                  {t.status ? (
-                                    <span
-                                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                                        t.status === "完成"
-                                          ? "bg-green-50 text-green-600 dark:bg-green-950/60 dark:text-green-400"
-                                          : t.status === "暂挂"
-                                            ? "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400"
-                                            : "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300"
-                                      }`}
-                                    >
-                    {t.status}
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => {
-                      setSettleTarget(t);
-                      setSettleForm({ result: "", statusNote: "" });
-                    }}
-                    className="shrink-0 rounded-lg border border-[#3370ff] px-3 py-1 text-xs font-medium text-[#3370ff] transition hover:bg-blue-50 dark:text-[#5c8bff] dark:hover:bg-[#3370ff]/10"
+                            {/* 未挂到具体事项的跟进（历史数据/关联缺失）也要可见：
+                              此前仅在事项为空时渲染，事项存在时这些记录被整体隐藏（2026-12-08 修复） */}
+                                {ITEM_META[tab] &&
+                                  tabItems.length > 0 &&
+                                    (data.items?.[tab] ?? []).length > 0 && (
+                                    <li className="pt-3 text-xs font-medium text-gray-400 dark:text-gray-500">
+                                      以下跟进未关联具体事项（历史记录）
+                                      </li>
+                                    )}
+                                  {tabItems.map((t) => (
+                                  <li key={t.recordId} className="flex items-center justify-between gap-4 py-3">
+                                    <div className="min-w-0">
+                                      <p className="truncate text-sm text-gray-800 dark:text-gray-200">{t.plan ?? "（无计划内容）"}</p>
+                                        <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+                                          {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
+                                          {t.result ? ` · 成果：${t.result.slice(0, 40)}` : ""}
+                                            {t.lastModifiedAt ? ` · 修改 ${fmtDateTime(t.lastModifiedAt)}` : ""}
+                                            </p>
+                                      </div>
+                                    <div className="flex shrink-0 items-center gap-3">
+                    <button
+                  onClick={() => openEditModal(t)}
+                className="text-gray-500 underline-offset-2 hover:text-[#3370ff] hover:underline dark:text-gray-400 dark:hover:text-[#5c8bff]"
                   >
-                    完成
-                  </button>
-                )}
-              </li>
-            ))}
+                    编辑
+                      </button>
+                      {t.status ? (
+                    <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
+                  t.status === "完成"
+                    ? "bg-green-50 text-green-600 dark:bg-green-950/60 dark:text-green-400"
+                  : t.status === "暂挂"
+                ? "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400"
+              : "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300"
+            }`}
+                      >
+                        {t.status}
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setSettleTarget(t);
+                          setSettleForm({ result: "", statusNote: "" });
+                        }}
+                        className="shrink-0 rounded-lg border border-[#3370ff] px-3 py-1 text-xs font-medium text-[#3370ff] transition hover:bg-blue-50 dark:text-[#5c8bff] dark:hover:bg-[#3370ff]/10"
+                      >
+                        完成
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
         </ul>
       </section>
 
@@ -684,6 +768,65 @@ export default function CustomerDetailPage() {
                 className="h-9 rounded-lg bg-[#3370ff] px-5 text-sm font-medium text-white disabled:opacity-50"
               >
                 {itemCreating ? "保存中…" : "保存"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center"
+          onClick={() => setEditTarget(null)}
+        >
+          <div className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto rounded-t-xl bg-white p-5 shadow-xl sm:w-96 sm:rounded-xl sm:p-6 dark:bg-gray-800" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">编辑跟进</h3>
+            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+              保存后写入多维表格《潮海-客户盘点》，记录的「最新修改时间」随之更新
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">计划内容 *</label>
+                <textarea
+                  value={editForm.plan}
+                  onChange={(e) => setEditForm((f) => ({ ...f, plan: e.target.value }))}
+                  rows={3}
+                  className={`mt-1 ${areaCls}`}
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">预计完成日期 *</label>
+                <input
+                  type="date"
+                  value={editForm.dueDate}
+                  onChange={(e) => setEditForm((f) => ({ ...f, dueDate: e.target.value }))}
+                  className={`mt-1 ${inputCls}`}
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600 dark:text-gray-300">成果（选填，留空则不改）</label>
+                <textarea
+                  value={editForm.result}
+                  onChange={(e) => setEditForm((f) => ({ ...f, result: e.target.value }))}
+                  rows={2}
+                  className={`mt-1 ${areaCls}`}
+                />
+              </div>
+            </div>
+
+            {editError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">{editError}</p>}
+
+            <div className="mt-5 flex justify-end gap-3">
+              <button onClick={() => setEditTarget(null)} className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-300">
+                取消
+              </button>
+              <button
+                onClick={submitEdit}
+                disabled={editing}
+                className="h-9 rounded-lg bg-[#3370ff] px-5 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {editing ? "保存中…" : "保存"}
               </button>
             </div>
           </div>

@@ -61,10 +61,13 @@ export async function getUserAccessToken(userId: number): Promise<string> {
   return refreshed.accessToken;
 }
 
-/** 一条多维表格记录：record_id + 字段名到单元格原始值的映射 */
+/** 一条多维表格记录：record_id + 字段名到单元格原始值的映射。
+ * automatic_fields=true 时额外返回 created_time / last_modified_time（Unix 毫秒时间戳）等。 */
 export interface BaseRecord {
   record_id: string;
   fields: Record<string, unknown>;
+  /** 记录最后修改时间（Unix 毫秒；仅 automatic_fields=true 时返回） */
+  last_modified_time?: number;
 }
 
 interface ListResp {
@@ -123,12 +126,16 @@ async function baseRequest<TData>(
   }
 }
 
-/** 分页拉全量记录（单表最多几万条，本场景每表 ≤ 500，一页即完） */
+/** 分页拉全量记录（单表最多几万条，本场景每表 ≤ 500，一页即完）。
+ * opts.automaticFields=true 时同时返回记录的创建/修改时间等自动字段
+ * （last_modified_time 为 Unix 毫秒；2026-12-08 实测 query 参数 automatic_fields=true 生效，
+ * body 传或 field_names 填 last_modified_time 均报错——9499/1254045）。 */
 export async function listAllRecords(
   token: string,
   appToken: string,
   tableId: string,
-  fieldNames?: string[]
+  fieldNames?: string[],
+  opts?: { automaticFields?: boolean }
 ): Promise<BaseRecord[]> {
   const records: BaseRecord[] = [];
   let pageToken: string | undefined;
@@ -138,6 +145,7 @@ export async function listAllRecords(
     if (fieldNames && fieldNames.length > 0) {
       query.field_names = JSON.stringify(fieldNames);
     }
+    if (opts?.automaticFields !== false) query.automatic_fields = "true";
     const data = await baseRequest<ListResp>(
       token,
       "GET",
