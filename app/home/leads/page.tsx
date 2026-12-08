@@ -6,7 +6,7 @@ export default function LeadsPage() {
     <div className="mx-auto max-w-6xl px-8 py-6">
       <div className="mb-5">
         <h1 className="text-xl font-bold text-gray-900">线索</h1>
-        <p className="mt-1 text-sm text-gray-500">共 {LEADS.length} 条模拟线索，按线索日期从新到旧排列</p>
+        <p className="mt-1 text-sm text-gray-500">共 {LEADS.length} 条线索，按线索日期从新到旧排列</p>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
