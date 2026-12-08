@@ -128,7 +128,18 @@ export default function CustomerDetailPage() {
       body: JSON.stringify({ recordId }),
     })
       .then(async (res) => {
-        const json = (await res.json()) as DetailResp & { error?: string };
+        // 容错：网关超时吐 HTML 错误页时 res.json() 会抛解析异常，转成可读提示
+        const text = await res.text();
+        let json: DetailResp & { error?: string };
+        try {
+          json = JSON.parse(text) as DetailResp & { error?: string };
+        } catch {
+          throw new Error(
+            res.status === 504 || !res.ok
+              ? "请求超时或网关错误，请稍候刷新重试"
+              : "响应格式异常，请刷新重试"
+          );
+        }
         if (!res.ok) throw new Error(json.error ?? "读取失败");
         setData(json);
       })

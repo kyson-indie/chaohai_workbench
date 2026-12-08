@@ -224,29 +224,34 @@ const globalForWarmup = globalThis as unknown as { __workbenchOpsWarmup?: NodeJS
 export function startCacheWarmup(): void {
   if (globalForWarmup.__workbenchOpsWarmup) return;
 
-  const warmup = async () => {
-    try {
+  let warmupRunning = false;
+    const warmup = async () => {
+      if (warmupRunning) return; // 互斥：上一轮未完成不叠加（防请求风暴）
+      warmupRunning = true;
+      try {
       const db = getDb();
-      // 最近登录用户（不过滤 expires_at：getUserAccessToken 会自动用 refresh_token 续期，
-      // 此前过滤「未过期」导致 token 临期时段预热静默停止、缓存冷掉、用户待办又回到 20 秒冷查）
+        // 最近登录用户（不过滤 expires_at：getUserAccessToken 会自动用 refresh_token 续期，
+        // 此前过滤「未过期」导致 token 临期时段预热静默停止、缓存冷掉、用户待办又回到 20 秒冷查）
       const row = db
-        .prepare(`SELECT user_id FROM feishu_user_tokens ORDER BY updated_at DESC LIMIT 1`)
-        .get() as { user_id: number } | undefined;
-      if (!row) return;
+      .prepare(`SELECT user_id FROM feishu_user_tokens ORDER BY updated_at DESC LIMIT 1`)
+      .get() as { user_id: number } | undefined;
+if (!row) return;
       const userId = row.user_id;
       const token = await getUserAccessToken(userId);
 
-      const domains: DomainKey[] = ["target", "risk", "opportunity", "presales"];
-      await Promise.all([
+          const domains: DomainKey[] = ["target", "risk", "opportunity", "presales"];
+        await Promise.all([
         ...domains.map((d) =>
-          cachedListAll(token, userId, APP_TOKEN, TRACKING_CONFIG[d].tableId, DOMAIN_FIELDS[d])
+        cachedListAll(token, userId, APP_TOKEN, TRACKING_CONFIG[d].tableId, DOMAIN_FIELDS[d])
         ),
-        cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS),
-        // 客户列表的 9 列版本一并预热
-        cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS.slice(0, 9)),
-      ]);
-    } catch {
+      cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS),
+    // 客户列表的 9 列版本一并预热
+      cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS.slice(0, 9)),
+    ]);
+  } catch {
       // 静默失败：无可用 token/网络问题，下一轮再试
+    } finally {
+      warmupRunning = false;
     }
   };
 

@@ -81,6 +81,9 @@ interface ListResp {
  */
 const RETRYABLE_CODES = new Set([1254607, 1254291]);
 const RETRY_DELAYS_MS = [500, 1500, 4000];
+/** 单次请求 25 秒超时：飞书冷查实测可达 15s+，无超时会挂到网关 60s 吐 HTML 超时页，
+ * 前端 json() 解析报 "The string did not match the expected pattern"（2026-12-08 实测）。 */
+const REQUEST_TIMEOUT_MS = 25_000;
 
 async function baseRequest<TData>(
   token: string,
@@ -101,11 +104,14 @@ async function baseRequest<TData>(
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     const json = (await resp.json()) as { code?: number; msg?: string; data?: TData };
     if (json.code === 0 && json.data !== undefined) return json.data;
 
-    // 瞬时错误：退避后重试（1254607 数据未就绪、1254291 并发写冲突）
+    // 瞬时错误：退避后重试（1254607 数据未就绪、1254291 并发写冲突）。
+    // 注意重试总预算：单次 25s 超时 + 3 次重试仍可能超网关 60s——由上层缓存/预热兜底，
+    // 宁可快速失败给可读错误，也不要挂满 60 秒。
     if (json.code !== undefined && RETRYABLE_CODES.has(json.code) && attempt < RETRY_DELAYS_MS.length) {
       await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
       continue;

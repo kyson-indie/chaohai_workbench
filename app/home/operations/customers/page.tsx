@@ -34,7 +34,18 @@ export default function OperationsCustomersPage() {
   useEffect(() => {
     fetch("/api/operations/customers")
       .then(async (res) => {
-        const json = (await res.json()) as { customers?: CustomerCard[]; error?: string };
+        // 容错：网关超时吐 HTML 错误页时 res.json() 会抛解析异常，转成可读提示
+        const text = await res.text();
+        let json: { customers?: CustomerCard[]; error?: string };
+        try {
+          json = JSON.parse(text) as { customers?: CustomerCard[]; error?: string };
+        } catch {
+          throw new Error(
+            res.status === 504 || !res.ok
+              ? "请求超时或网关错误，请稍候刷新重试"
+              : "响应格式异常，请刷新重试"
+          );
+        }
         if (!res.ok || !json.customers) throw new Error(json.error ?? "读取失败");
         setCustomers(json.customers);
       })
