@@ -1,12 +1,26 @@
+"use client";
+
+import { useState } from "react";
 import { LEADS } from "./data";
 
-/** 【线索】静态列表页：50 条模拟线索，默认按线索日期倒序，无搜索/筛选/分页。 */
+/** 【线索】静态列表页：100 条模拟线索，按线索日期倒序，每页 20 条分页浏览。 */
+
+/** 每页显示条数 */
+const PAGE_SIZE = 20;
+
 export default function LeadsPage() {
+  const [page, setPage] = useState(1);
+  const totalPages = Math.ceil(LEADS.length / PAGE_SIZE);
+  const safePage = Math.min(Math.max(page, 1), totalPages);
+  const rows = LEADS.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
   return (
     <div className="mx-auto max-w-6xl px-8 py-6">
       <div className="mb-5">
         <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">线索</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">共 {LEADS.length} 条线索，按线索日期从新到旧排列</p>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          共 {LEADS.length} 条线索，按线索日期从新到旧排列，每页 {PAGE_SIZE} 条
+        </p>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
@@ -23,7 +37,7 @@ export default function LeadsPage() {
             </tr>
           </thead>
           <tbody>
-            {LEADS.map((lead, i) => (
+            {rows.map((lead, i) => (
               <tr key={`${lead.date}-${i}`} className="border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-800 dark:hover:bg-gray-800/60">
                 <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">{lead.customerName}</td>
                 <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{lead.city}</td>
@@ -37,6 +51,43 @@ export default function LeadsPage() {
           </tbody>
         </table>
       </div>
+
+      {/* 分页控件：上一页 / 页码 / 下一页 */}
+      <div className="mt-4 flex items-center justify-center gap-2">
+        <button
+          type="button"
+          onClick={() => setPage(safePage - 1)}
+          disabled={safePage <= 1}
+          className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
+        >
+          上一页
+        </button>
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => setPage(p)}
+            className={
+              p === safePage
+                ? "rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+                : "rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            }
+          >
+            {p}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setPage(safePage + 1)}
+          disabled={safePage >= totalPages}
+          className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
+        >
+          下一页
+        </button>
+      </div>
+      <p className="mt-2 text-center text-xs text-gray-400 dark:text-gray-500">
+        第 {safePage} / {totalPages} 页（第 {(safePage - 1) * PAGE_SIZE + 1}~{Math.min(safePage * PAGE_SIZE, LEADS.length)} 条）
+      </p>
     </div>
   );
 }

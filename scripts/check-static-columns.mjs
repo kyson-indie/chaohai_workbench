@@ -83,7 +83,7 @@ const leads = [...leadBlock.matchAll(/\{ customerName: "([^"]+)", city: "([^"]+)
     date: m[5], probability: m[6], contactLevel: m[7],
   }),
 );
-assert("线索恰 50 条", leads.length === 50, `实际 ${leads.length}`);
+assert("线索恰 100 条", leads.length === 100, `实际 ${leads.length}`);
 assert("线索 7 字段全非空", leads.every((l) =>
   [l.customerName, l.city, l.industry, l.scale, l.date, l.probability, l.contactLevel].every((v) => v && v.trim() !== "")));
 const scales = ["10 人以下", "10-50 人", "50-200 人", "200-1000 人", "1000 人以上"];
