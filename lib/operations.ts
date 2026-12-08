@@ -240,13 +240,18 @@ if (!row) return;
       const token = await getUserAccessToken(userId);
 
           const domains: DomainKey[] = ["target", "risk", "opportunity", "presales"];
+        // 预热范围 = 待办四表 + 客户主档两份 + 三张事项表（详情页新增依赖，2026-12-08 补入）
         await Promise.all([
         ...domains.map((d) =>
         cachedListAll(token, userId, APP_TOKEN, TRACKING_CONFIG[d].tableId, DOMAIN_FIELDS[d])
-        ),
-      cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS),
-    // 客户列表的 9 列版本一并预热
-      cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS.slice(0, 9)),
+      ),
+    cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS),
+      // 客户列表的 9 列版本一并预热
+    cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS.slice(0, 9)),
+      // 三张事项表（customerDetail 按 record_id 关联所需）
+      cachedListAll(token, userId, APP_TOKEN, "tblqjNEl6dHg6G6L", ["服务目标*", "目标说明", "预计完成*", "状态", "服务单*"]),
+      cachedListAll(token, userId, APP_TOKEN, "tblGiCEnaHmOCcPb", ["风险类型*", "根因*", "预计完成", "状态", "服务单", "风险等级"]),
+      cachedListAll(token, userId, APP_TOKEN, "tbl77PmAW0IrYxkr", ["机会类型", "机会说明", "预计完成", "状态", "服务单", "机会等级"]),
     ]);
   } catch {
       // 静默失败：无可用 token/网络问题，下一轮再试
@@ -413,14 +418,15 @@ export async function customerDetail(userId: number, customerRecordId: string): 
   ).flat();
     const shortName = customer.customerShort ?? customer.customerName;
 
-  // 三张事项表的字段清单（按服务单 record_id 关联客户）
+  // 三张事项表的字段清单（按服务单 record_id 关联客户；注意各表状态字段名不同——
+  // 1.1目标表状态列叫「状态」，「进度状态」是 1.2跟进表的列名，写错表会报 1254045，2026-12-08 实测）
   const ITEM_READ_FIELDS: Record<string, string[]> = {
-  target: ["服务目标*", "目标说明", "预计完成*", "进度状态", "服务单*"],
-risk: ["风险类型*", "根因*", "预计完成", "状态", "服务单", "风险等级"],
-    opportunity: ["机会类型", "机会说明", "预计完成", "状态", "服务单", "机会等级"],
+target: ["服务目标*", "目标说明", "预计完成*", "状态", "服务单*"],
+    risk: ["风险类型*", "根因*", "预计完成", "状态", "服务单", "风险等级"],
+  opportunity: ["机会类型", "机会说明", "预计完成", "状态", "服务单", "机会等级"],
   };
-  const itemTables: Record<string, { tableId: string; serviceField: string; typeField: string; descField: string; statusField: string; dueField: string; levelField?: string }> = {
-    target: { tableId: "tblqjNEl6dHg6G6L", serviceField: "服务单*", typeField: "服务目标*", descField: "目标说明", statusField: "进度状态", dueField: "预计完成*" },
+    const itemTables: Record<string, { tableId: string; serviceField: string; typeField: string; descField: string; statusField: string; dueField: string; levelField?: string }> = {
+      target: { tableId: "tblqjNEl6dHg6G6L", serviceField: "服务单*", typeField: "服务目标*", descField: "目标说明", statusField: "状态", dueField: "预计完成*" },
     risk: { tableId: "tblGiCEnaHmOCcPb", serviceField: "服务单", typeField: "风险类型*", descField: "根因*", statusField: "状态", dueField: "预计完成", levelField: "风险等级" },
     opportunity: { tableId: "tbl77PmAW0IrYxkr", serviceField: "服务单", typeField: "机会类型", descField: "机会说明", statusField: "状态", dueField: "预计完成", levelField: "机会等级" },
   };
