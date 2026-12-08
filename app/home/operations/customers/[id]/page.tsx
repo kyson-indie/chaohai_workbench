@@ -42,6 +42,27 @@ const DOMAIN_TABS = [
   { key: "presales", label: "售前跟进" },
 ] as const;
 
+/** 事项（目标/风险/机会）类型选项与字段名——与后端 ITEM_CONFIG 一致（实测 2026-12-08） */
+const ITEM_META: Record<string, { label: string; typeLabel: string; typeOptions: string[] | null; levels?: string[] }> = {
+  target: {
+    label: "服务目标",
+    typeLabel: "服务目标类型",
+    typeOptions: ["实施上线", "提升数据", "拓展场景", "跟进续约", "停止跟进", "退订"],
+  },
+  risk: {
+    label: "风险",
+    typeLabel: "风险类型",
+    typeOptions: null, // 多选标签，不限定
+    levels: ["P0-最高", "P1-高", "P2-中", "P3-低"],
+  },
+  opportunity: {
+    label: "机会",
+    typeLabel: "机会类型",
+    typeOptions: ["增购机会", "升版机会", "套件机会", "感谢信", "案例机会", "AI实践", "实施机会", "咨询机会"],
+    levels: ["P0", "P1", "P2", "P3"],
+  },
+};
+
 function fmtDate(iso: string | null): string {
   if (!iso) return "—";
   return iso.slice(0, 10);
@@ -67,6 +88,20 @@ export default function CustomerDetailPage() {
   const [newForm, setNewForm] = useState({ plan: "", dueDate: "", note: "" });
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // 新建事项弹窗（目标/风险/机会域）
+  const [showItem, setShowItem] = useState(false);
+  const [itemForm, setItemForm] = useState({
+    type: "",
+    description: "",
+    dueDate: "",
+    level: "",
+    plan: "",
+    planDueDate: "",
+    planNote: "",
+  });
+  const [itemCreating, setItemCreating] = useState(false);
+  const [itemError, setItemError] = useState<string | null>(null);
 
   // 完成/暂挂弹窗
   const [settleTarget, setSettleTarget] = useState<TrackingItem | null>(null);
@@ -116,7 +151,10 @@ export default function CustomerDetailPage() {
       // 与跟进记录自身 recordId 不同；写错会把跟进挂到错误的事项上）
       const firstItem = (data?.domains[tab] ?? []).find((t) => t.itemRecordId);
       if (!firstItem?.itemRecordId) {
-        throw new Error("该客户在此域还没有事项记录（表格中先创建对应事项），暂时无法新建跟进");
+        // 该域还没有事项：直接引导到「新建事项」弹窗（事项+首条跟进一次建完）
+        setShowNew(false);
+        openItemModal(true);
+        return;
       }
       const res = await fetch("/api/operations/tracking", {
         method: "POST",
@@ -138,6 +176,59 @@ export default function CustomerDetailPage() {
       setCreateError(e instanceof Error ? e.message : "保存失败");
     } finally {
       setCreating(false);
+    }
+  }
+
+  // ---------- 新建事项（目标/风险/机会）：写回多维表格事项表 ----------
+  function openItemModal(prefillPlan = false) {
+    if (!ITEM_META[tab]) return; // 售前域无事项表，不提供
+    setItemForm({
+      type: "",
+      description: "",
+      dueDate: "",
+      level: "",
+      plan: prefillPlan ? newForm.plan : "",
+      planDueDate: prefillPlan ? newForm.dueDate : "",
+      planNote: prefillPlan ? newForm.note : "",
+    });
+    setItemError(null);
+    setShowItem(true);
+  }
+
+  async function submitItem() {
+    const meta = ITEM_META[tab];
+    if (!meta) return;
+    if (!itemForm.type.trim()) return setItemError(`${meta.typeLabel}不能为空`);
+    if (!itemForm.description.trim()) return setItemError("说明不能为空");
+    if (!itemForm.dueDate) return setItemError("预计完成日期不能为空");
+    setItemCreating(true);
+    setItemError(null);
+    try {
+      const firstTracking =
+        itemForm.plan.trim() && itemForm.planDueDate
+          ? { plan: itemForm.plan, dueDate: itemForm.planDueDate, note: itemForm.planNote || undefined }
+          : undefined;
+      const res = await fetch("/api/operations/item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          domain: tab,
+          customerRecordId: recordId,
+          type: itemForm.type,
+          description: itemForm.description,
+          dueDate: itemForm.dueDate,
+          level: itemForm.level || undefined,
+          firstTracking,
+        }),
+      });
+      const json = (await res.json()) as { itemRecordId?: string; error?: string };
+      if (!res.ok || !json.itemRecordId) throw new Error(json.error ?? "保存失败");
+      setShowItem(false);
+      setReloadFlag((f) => f + 1);
+    } catch (e) {
+      setItemError(e instanceof Error ? e.message : "保存失败");
+    } finally {
+      setItemCreating(false);
     }
   }
 
@@ -220,16 +311,36 @@ export default function CustomerDetailPage() {
               </button>
             ))}
           </div>
+          <div className="flex gap-2">
+            {/* 目标/风险/机会域可新建事项（写回多维表格事项表）；售前域事项在售前首页，暂不提供 */}
+            {ITEM_META[tab] && (
           <button
-            onClick={() => setShowNew(true)}
-            className="h-8 rounded-lg bg-[#3370ff] px-4 text-sm font-medium text-white transition hover:bg-[#2b5fe3]"
-          >
-            新建跟进
-          </button>
-        </div>
+            onClick={() => openItemModal()}
+          className="h-8 rounded-lg border border-[#3370ff] px-4 text-sm font-medium text-[#3370ff] transition hover:bg-blue-50"
+        >
+新建{ITEM_META[tab].label}
+        </button>
+          )}
+                <button
+                  onClick={() => setShowNew(true)}
+                  className="h-8 rounded-lg bg-[#3370ff] px-4 text-sm font-medium text-white transition hover:bg-[#2b5fe3]"
+                >
+                  新建跟进
+                </button>
+              </div>
+            </div>
 
-        <ul className="mt-4 divide-y divide-gray-50">
-          {tabItems.length === 0 && <li className="py-6 text-center text-sm text-gray-400">该域暂无跟进记录</li>}
+            <ul className="mt-4 divide-y divide-gray-50">
+              {tabItems.length === 0 && (
+                <li className="py-6 text-center text-sm text-gray-400">
+                  该域暂无跟进记录
+                  {ITEM_META[tab] && (
+                    <button onClick={() => openItemModal()} className="ml-2 text-[#3370ff] hover:underline">
+                      先新建一个{ITEM_META[tab].label} →
+                    </button>
+                  )}
+                </li>
+              )}
           {tabItems.map((t) => (
             <li key={t.recordId} className="flex items-center justify-between gap-4 py-3">
               <div className="min-w-0">
@@ -321,6 +432,126 @@ export default function CustomerDetailPage() {
                 className="h-9 rounded-lg bg-[#3370ff] px-5 text-sm font-medium text-white disabled:opacity-50"
               >
                 {creating ? "保存中…" : "保存"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showItem && ITEM_META[tab] && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setShowItem(false)}>
+          <div
+            className="max-h-[85vh] w-[28rem] overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <h3 className="text-base font-semibold text-gray-900">新建{ITEM_META[tab].label}</h3>
+            <p className="mt-1 text-xs text-gray-400">
+              保存后直接写入多维表格《潮海-客户盘点》，服务单自动关联当前客户；可同时创建第一条跟进
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="block text-sm text-gray-600">{ITEM_META[tab].typeLabel} *</label>
+                {ITEM_META[tab].typeOptions ? (
+                  <select
+                    value={itemForm.type}
+                    onChange={(e) => setItemForm((f) => ({ ...f, type: e.target.value }))}
+                    className={`mt-1 ${inputCls}`}
+                  >
+                    <option value="">请选择…</option>
+                    {ITEM_META[tab].typeOptions!.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  // 风险类型为多选标签，无固定选项清单：自由输入
+                  <input
+                    value={itemForm.type}
+                    onChange={(e) => setItemForm((f) => ({ ...f, type: e.target.value }))}
+                    placeholder="如：续约风险"
+                    className={`mt-1 ${inputCls}`}
+                  />
+                )}
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600">
+                  {tab === "risk" ? "根因 *" : tab === "target" ? "目标说明 *" : "机会说明 *"}
+                </label>
+                <textarea
+                  value={itemForm.description}
+                  onChange={(e) => setItemForm((f) => ({ ...f, description: e.target.value }))}
+                  rows={3}
+                  className={`mt-1 ${areaCls}`}
+                />
+              </div>
+              {ITEM_META[tab].levels && (
+                <div>
+                  <label className="block text-sm text-gray-600">{tab === "risk" ? "风险等级" : "机会等级"}</label>
+                  <select
+                    value={itemForm.level}
+                    onChange={(e) => setItemForm((f) => ({ ...f, level: e.target.value }))}
+                    className={`mt-1 ${inputCls}`}
+                  >
+                    <option value="">不指定</option>
+                    {ITEM_META[tab].levels!.map((l) => (
+                      <option key={l} value={l}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div>
+                <label className="block text-sm text-gray-600">预计完成日期 *</label>
+                <input
+                  type="date"
+                  value={itemForm.dueDate}
+                  onChange={(e) => setItemForm((f) => ({ ...f, dueDate: e.target.value }))}
+                  className={`mt-1 ${inputCls}`}
+                />
+              </div>
+              <div className="rounded-lg bg-gray-50 p-3">
+                <p className="text-xs font-medium text-gray-500">首条跟进（选填，可跳过后再建）</p>
+                <div className="mt-2 space-y-2">
+                  <textarea
+                    value={itemForm.plan}
+                    onChange={(e) => setItemForm((f) => ({ ...f, plan: e.target.value }))}
+                    rows={2}
+                    placeholder="跟进计划内容"
+                    className={areaCls}
+                  />
+                  <input
+                    type="date"
+                    value={itemForm.planDueDate}
+                    onChange={(e) => setItemForm((f) => ({ ...f, planDueDate: e.target.value }))}
+                    className={inputCls}
+                  />
+                  <input
+                    value={itemForm.planNote}
+                    onChange={(e) => setItemForm((f) => ({ ...f, planNote: e.target.value }))}
+                    placeholder="计划说明（选填）"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {itemError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{itemError}</p>}
+
+            <div className="mt-5 flex justify-end gap-3">
+              <button onClick={() => setShowItem(false)} className="h-9 rounded-lg border border-gray-200 px-4 text-sm text-gray-600">
+                取消
+              </button>
+              <button
+                onClick={submitItem}
+                disabled={itemCreating}
+                className="h-9 rounded-lg bg-[#3370ff] px-5 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {itemCreating ? "保存中…" : "保存"}
               </button>
             </div>
           </div>

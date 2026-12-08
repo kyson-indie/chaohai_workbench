@@ -464,3 +464,95 @@ export async function settleTracking(params: {
   // 落表后失效该表缓存，让待办/详情立即看到状态变化
   invalidateTable(params.userId, cfg.tableId);
 }
+
+// ---------- 事项（目标/风险/机会）创建：写回 1.1目标 / 2.1风险 / 3.1机会 表 ----------
+// 三张事项表的可写字段与 select 选项均来自 2026-12-08 真实 field-list 实测；
+// 「风险信息/机会信息/目标信息」是公式字段不可写，创建后由表格公式自动生成。
+
+/** 三张事项表的 ID 与域字段映射 */
+export const ITEM_CONFIG = {
+  target: {
+    label: "服务目标",
+    tableId: "tblqjNEl6dHg6G6L", // 1.1目标
+    /** 类型字段（select）：服务目标* */
+    typeField: "服务目标*",
+    typeOptions: ["实施上线", "提升数据", "拓展场景", "跟进续约", "停止跟进", "退订"],
+    /** 说明字段（text）：目标说明 */
+    descField: "目标说明",
+    /** 服务单关联字段（link→客户首页）：服务单* */
+    serviceField: "服务单*",
+    dueField: "预计完成*",
+  },
+  risk: {
+    label: "风险",
+    tableId: "tblGiCEnaHmOCcPb", // 2.1风险
+    typeField: "风险类型*", // 多选(type 4)，写入为选项字符串
+    typeOptions: [], // 风险类型为多选标签，选项清单动态，不限定
+    descField: "根因*",
+    serviceField: "服务单",
+    dueField: "预计完成",
+  },
+  opportunity: {
+    label: "机会",
+    tableId: "tbl77PmAW0IrYxkr", // 3.1机会
+    typeField: "机会类型",
+    typeOptions: ["增购机会", "升版机会", "套件机会", "感谢信", "案例机会", "AI实践", "实施机会", "咨询机会"],
+    descField: "机会说明",
+    serviceField: "服务单",
+    dueField: "预计完成",
+  },
+} as const;
+
+export type ItemDomainKey = keyof typeof ITEM_CONFIG;
+
+/** 新建事项（目标/风险/机会）：写对应事项表，服务单关联当前客户。
+ * 可选同时创建第一条跟进记录（省一步操作）。全部写回多维表格。 */
+export async function createItem(params: {
+  userId: number;
+  domain: ItemDomainKey;
+  /** 当前客户（客户首页）的 record_id，作为服务单关联 */
+  customerRecordId: string;
+  /** 事项类型（目标/机会为单选；风险为多选标签，可传任意文本） */
+  type: string;
+  /** 说明（目标=目标说明 / 风险=根因* / 机会=机会说明） */
+  description: string;
+  dueDate: string; // YYYY-MM-DD
+  /** 可选：等级（风险 P0-P3 / 机会 P0-P3） */
+  level?: string;
+  /** 可选：同时创建的首条跟进 */
+  firstTracking?: { plan: string; dueDate: string; note?: string };
+}): Promise<{ itemRecordId: string; trackingRecordId?: string }> {
+  const token = await getUserAccessToken(params.userId);
+  const cfg = ITEM_CONFIG[params.domain];
+
+  // 基础字段：类型 + 说明 + 预计完成 + 服务单（关联客户）
+  const fields: Record<string, unknown> = {
+    [cfg.typeField]: params.type,
+    [cfg.descField]: params.description,
+    [cfg.dueField]: dateToTimestamp(params.dueDate),
+    [cfg.serviceField]: [{ record_id: params.customerRecordId }],
+  };
+  // 等级字段：风险表叫「风险等级」，机会表叫「机会等级」（目标表无等级）
+  if (params.level) {
+    if (params.domain === "risk") fields["风险等级"] = params.level;
+    if (params.domain === "opportunity") fields["机会等级"] = params.level;
+  }
+
+  const itemRecordId = await createRecord(token, APP_TOKEN, cfg.tableId, fields);
+  invalidateTable(params.userId, cfg.tableId);
+
+  // 可选同时创建首条跟进（走已有 createTracking，注意 domain 命名一致）
+  let trackingRecordId: string | undefined;
+  if (params.firstTracking) {
+    trackingRecordId = await createTracking({
+      userId: params.userId,
+      domain: params.domain,
+      itemRecordId,
+      plan: params.firstTracking.plan,
+      dueDate: params.firstTracking.dueDate,
+      note: params.firstTracking.note,
+    });
+  }
+  return { itemRecordId, trackingRecordId };
+}
+
