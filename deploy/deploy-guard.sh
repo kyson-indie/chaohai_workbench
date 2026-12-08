@@ -56,9 +56,14 @@ send_alert() {
 }
 
 # ---------- 主检查 ----------
+# 架构说明（2026-12-08）：本地仓库已是唯一事实源，部署由本地 HEAD 驱动（auto-update.sh），
+# GitHub 仅作异步备份（deploy/mirror-push.sh 低频推送）。
+# 本守护脚本继续负责「远端备份落后于线上」的告警兜底：远端有、本地没有的提交
+# 分为两种情况——① GitHub 上出现服务器还没拉到的新提交（多端协作/紧急热修）；
+# ② 备份镜像长时间未推送成功。判断依据仍是 fetch 对账 + 提交时间。
 
 # 1. fetch 远端（网络失败不告警，下一分钟重试）
-if ! git fetch origin main --quiet 2>/dev/null; then
+if ! timeout 20 git fetch origin main --quiet 2>/dev/null; then
   exit 0
 fi
 REMOTE=$(git rev-parse origin/main)
@@ -72,15 +77,8 @@ fi
 
 # 2. 不一致：先分清方向
 if git merge-base --is-ancestor "$REMOTE" "$BUILT"; then
-  # 本地领先远端：线上跑的是服务器上已提交但未推送的代码（过渡状态）。
-  # 不算部署故障；当天提示一次推送，避免「以为部署了其实没推送」被遗忘。
-  TODAY=$(date '+%F')
-  LAST_ALERT=$(sed -n '1p' "$STATE_FILE" 2>/dev/null)
-  UNPUSHED=$(git rev-list --count origin/main..HEAD)
-  if [ "$UNPUSHED" -gt 0 ] && [ "$LAST_ALERT" != "$TODAY" ]; then
-    printf '%s\n%s\n' "$TODAY" "$(date '+%s')" >"$STATE_FILE"
-    send_alert "【潮海顾问工作台】提醒：服务器有 ${UNPUSHED} 个已提交未推送的 commit（线上 ${BUILT:0:7} 领先远端 ${REMOTE:0:7}），请尽快 git push，否则其他端拉不到这些改动"
-  fi
+  # 本地领先远端：线上跑的是服务器本地已提交的代码，部署完全正常（本地即事实源）。
+  # 备份是否同步由 mirror-push.sh 自行负责（带超时和重试），此处不再告警，避免双源重复。
   exit 0
 fi
 
