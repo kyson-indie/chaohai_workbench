@@ -54,12 +54,12 @@ const groups = [...rolesSrc.matchAll(/\{ role: "([^"]+)", members: \[([^\]]*)\] 
 );
 assert("角色分组恰 6 组", groups.length === 6, `实际 ${groups.length}`);
 const expected = [
-  { role: "co-CEO", members: ["胡俊", "李静"] },
-  { role: "co-COO", members: ["胡俊", "池玉龙"] },
-  { role: "PMO", members: ["张明珠"] },
-  { role: "CFO", members: ["张明珠"] },
-  { role: "顾问团", members: ["葛永峰", "李静", "池玉龙", "李国铮", "蒲晓伟", "黄伊", "施超超", "Kevin"] },
-  { role: "研发团", members: ["李国铮", "黄伊", "蒲晓伟"] },
+  { role: "co-CEO", members: ["Victor Hale", "Grace Lin"] },
+  { role: "co-COO", members: ["Victor Hale", "Owen Qi"] },
+  { role: "PMO", members: ["Emma Chow"] },
+  { role: "CFO", members: ["Emma Chow"] },
+  { role: "顾问团", members: ["Felix Ge", "Grace Lin", "Owen Qi", "Ryan Taylor", "Ethan Pei", "Ivy Wong", "Simon Shi", "Kevin"] },
+  { role: "研发团", members: ["Ryan Taylor", "Ivy Wong", "Ethan Pei"] },
 ];
 for (let i = 0; i < expected.length; i++) {
   const exp = expected[i];
