@@ -1,0 +1,38 @@
+import { PARTNERS } from "./data";
+
+/** 【伙伴】静态列表页：20 条模拟伙伴公司，无排序/筛选控件。 */
+export default function PartnersPage() {
+  return (
+    <div className="mx-auto max-w-6xl px-8 py-6">
+      <div className="mb-5">
+        <h1 className="text-xl font-bold text-gray-900">伙伴</h1>
+        <p className="mt-1 text-sm text-gray-500">共 {PARTNERS.length} 家协作伙伴（静态展示）</p>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500">
+              <th className="px-4 py-3 font-medium">公司名称</th>
+              <th className="px-4 py-3 font-medium">所在城市</th>
+              <th className="px-4 py-3 font-medium">协作服务客户数量</th>
+              <th className="px-4 py-3 font-medium">正在推进销售客户数量</th>
+              <th className="px-4 py-3 font-medium">合作时长</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PARTNERS.map((partner) => (
+              <tr key={partner.companyName} className="border-b border-gray-50 transition hover:bg-gray-50/60">
+                <td className="px-4 py-3 font-medium text-gray-900">{partner.companyName}</td>
+                <td className="px-4 py-3 text-gray-700">{partner.city}</td>
+                <td className="px-4 py-3 text-gray-700">{partner.clients}</td>
+                <td className="px-4 py-3 text-gray-700">{partner.selling}</td>
+                <td className="px-4 py-3 text-gray-700">{partner.duration}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
