@@ -157,14 +157,16 @@ return {
 };
 }
 
-/** 取应用所属企业（租户）的 tenant_key，用于“仅本企业成员可登录”校验 */
-export async function getAppTenantKey(): Promise<string> {
+/** 取应用（租户）身份的 tenant_access_token（事件订阅等应用身份调用使用；短期有效，随取随用） */
+export async function getTenantAccessToken(): Promise<string> {
   const { appId, appSecret } = getFeishuEnv();
   const tokenResp = await fetch(`${OPEN_BASE}/open-apis/auth/v3/tenant_access_token/internal`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ app_id: appId, app_secret: appSecret }),
     cache: "no-store",
+    // 10 秒超时：该函数被缓存层调度 tick 等待，无超时会让飞书接口挂起时阻塞轮询兜底
+    signal: AbortSignal.timeout(10_000),
   });
   const tokenJson = (await tokenResp.json()) as {
     code?: number;
@@ -174,8 +176,14 @@ export async function getAppTenantKey(): Promise<string> {
   if (!tokenJson.tenant_access_token) {
     throw new Error(`获取应用凭证失败：${tokenJson.msg ?? `HTTP ${tokenResp.status}`}`);
   }
+  return tokenJson.tenant_access_token;
+}
+
+/** 取应用所属企业（租户）的 tenant_key，用于“仅本企业成员可登录”校验 */
+export async function getAppTenantKey(): Promise<string> {
+  const tenantAccessToken = await getTenantAccessToken();
   const tenantResp = await fetch(`${OPEN_BASE}/open-apis/tenant/v2/tenant/query`, {
-    headers: { Authorization: `Bearer ${tokenJson.tenant_access_token}` },
+    headers: { Authorization: `Bearer ${tenantAccessToken}` },
     cache: "no-store",
   });
   const tenantJson = (await tenantResp.json()) as {
