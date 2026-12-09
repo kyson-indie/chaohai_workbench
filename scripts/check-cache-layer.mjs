@@ -84,6 +84,21 @@ if (fs.existsSync(holidayPath)) {
   }
 }
 
+// ---------- 2.5 事件订阅状态校验（配套 lib/feishu-events.ts） ----------
+// 只断言「有状态记录」而非「必须 success」：订阅失败时轮询兜底仍成立（技术方案 REQ-003 口径）
+try {
+  const sub = cacheDb
+    .prepare("SELECT status, subscribed_at, detail FROM base_event_sub WHERE id = 1")
+    .get();
+  check(
+    "base_event_sub 有状态记录",
+    Boolean(sub) && (sub.status === "success" || sub.status === "failed") && Boolean(sub.subscribed_at),
+    sub ? `status=${sub.status}，detail=${sub.detail ?? "无"}` : "无记录（需服务已启动且完成首个调度 tick）"
+  );
+} catch (e) {
+  check("base_event_sub 表存在", false, String(e));
+}
+
 // ---------- 3. --http：线上接口校验（需服务已启动） ----------
 if (withHttp) {
   const workbenchDb = new Database(path.join(DATA_DIR, "workbench.db"), { readonly: true });
@@ -111,6 +126,23 @@ if (withHttp) {
       check(`缓存层直读耗时 < 3 秒（实测 ${ms}ms）`, ms < 3000);
     }
   }
+
+  // 事件回调 challenge 握手：POST url_validation 握手体（token 取服务器环境变量
+  // FEISHU_EVENT_VERIFICATION_TOKEN，未配置时路由按设计仍回显 challenge），断言 200 且原样回显
+  const challenge = `smoke-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const eventToken = process.env.FEISHU_EVENT_VERIFICATION_TOKEN ?? "";
+  const eventResp = await fetch("http://localhost:3100/api/feishu/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type: "url_validation",
+      challenge,
+      ...(eventToken ? { token: eventToken } : {}),
+    }),
+  });
+  const eventJson = await eventResp.json().catch(() => null);
+  check("事件回调 challenge 握手返回 200", eventResp.status === 200, `HTTP ${eventResp.status}`);
+  check("challenge 原样回显", Boolean(eventJson) && eventJson.challenge === challenge);
 }
 
 if (failures.length > 0) {

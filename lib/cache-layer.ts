@@ -34,6 +34,16 @@ const CACHE_TABLES = [
   "tbl77PmAW0IrYxkr", // 3.1机会事项
 ];
 
+/** table_id 是否属于缓存层快照的 8 张表（事件回调判定刷新归属用；不导出数组本身，避免外部误改） */
+export function isCachedTable(tableId: string): boolean {
+  return CACHE_TABLES.includes(tableId);
+}
+
+/** 目标多维表格 app_token（事件订阅与 file_token 白名单校验用，与缓存层读取的表格保持同源） */
+export function getBaseAppToken(): string {
+  return APP_TOKEN;
+}
+
 // ---------- 缓存库（全局单例，防 dev 模式重复实例化；与 getDb 同款写法） ----------
 
 const globalForCacheDb = globalThis as unknown as { __workbenchCacheDb?: Database.Database };
@@ -58,6 +68,15 @@ export function getCacheDb(): Database.Database {
       user_id INTEGER PRIMARY KEY,
       mode TEXT NOT NULL DEFAULT 'all',
       allowed_json TEXT NOT NULL DEFAULT '[]'
+    );
+
+    -- 事件订阅状态（单行表，id 恒为 1）：记录对目标多维表格的云文档事件订阅结果，
+    -- 调度器 tick 读取它决定是否重试（status 非 success 时重试）
+    CREATE TABLE IF NOT EXISTS base_event_sub (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      status TEXT NOT NULL,            -- 'success' | 'failed'
+      subscribed_at TEXT NOT NULL DEFAULT (datetime('now')),
+      detail TEXT                      -- 失败原因或备注
     );
   `);
   globalForCacheDb.__workbenchCacheDb = db;
@@ -204,6 +223,21 @@ export function refreshTableSoon(tableId: string): void {
   );
 }
 
+// ---------- 全表防抖刷新（事件链路：edit / 字段变更事件走它） ----------
+
+const globalForAllTablesTimer = globalThis as unknown as { __workbenchAllTablesTimer?: NodeJS.Timeout };
+
+/** 事件链路的全表刷新入口：3 秒防抖后一次刷新全部 8 张表，
+ * 避免逐表 refreshTableSoon 产生 8 个定时器与 8 次重复 token 解析 */
+export function refreshAllTablesSoon(): void {
+  const old = globalForAllTablesTimer.__workbenchAllTablesTimer;
+  if (old) clearTimeout(old);
+  globalForAllTablesTimer.__workbenchAllTablesTimer = setTimeout(() => {
+    globalForAllTablesTimer.__workbenchAllTablesTimer = undefined;
+    void refreshAllTables();
+  }, 3_000);
+}
+
 // ---------- 差异化轮询调度 + 打开时一致性校验 ----------
 
 const globalForScheduler = globalThis as unknown as { __workbenchCacheScheduler?: NodeJS.Timeout };
@@ -220,7 +254,9 @@ async function refreshAllTables(tableIds?: string[]): Promise<void> {
   }
 }
 
-/** 启动差异化轮询调度（幂等）：启动即全量构建一次，之后按间隔轮询 */
+/** 启动差异化轮询调度（幂等）：启动即全量构建一次，之后按间隔轮询。
+ * 每个 tick 同时确保多维表格事件订阅生效（首个 tick 发起一次，此后仅在上次失败时重试，
+ * 重试间隔自动等于轮询间隔）；动态导入避免 cache-layer 与 feishu-events 的静态循环依赖。 */
 export function startCacheScheduler(): void {
   if (globalForScheduler.__workbenchCacheScheduler) return;
   const tick = () => {
@@ -228,6 +264,12 @@ export function startCacheScheduler(): void {
       if (schedulerRunning) return; // 互斥：上一轮未完成不叠加
       schedulerRunning = true;
       try {
+        try {
+          const { ensureEventSubscription } = await import("./feishu-events");
+          await ensureEventSubscription(); // 内部整体静默：失败只记 base_event_sub 与日志
+        } catch {
+          // 静默：订阅链路任何异常不影响轮询与缓存读取（REQ-003 / REQ-004）
+        }
         await refreshAllTables();
       } finally {
         schedulerRunning = false;
