@@ -32,7 +32,7 @@ const EMPTY: FormState = {
 };
 
 const inputCls =
-  "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
+  "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200";
 
 /** 新建交接项目页（REQ-001：仅客户企业名称必填，其余为「补充信息」可留空） */
 export default function NewHandoverProjectPage() {
@@ -85,10 +85,10 @@ export default function NewHandoverProjectPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-3 py-6 md:px-8">
-      <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">添加交接项目</h1>
+      <h1 className="text-xl font-bold text-gray-900 dark:text-gray-200">添加交接项目</h1>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">只需填写客户企业名称即可保存，其余信息可稍后在详情页补充</p>
 
-      <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
+      <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
           客户企业名称 <span className="text-red-500">*</span>
         </label>
@@ -108,7 +108,7 @@ export default function NewHandoverProjectPage() {
         </button>
 
         {showExtra && (
-          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 dark:border-gray-800">
+          <div className="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 dark:border-gray-700">
             <div>
               <label className="block text-sm text-gray-600 dark:text-gray-300">飞书版本</label>
               <input value={form.feishu_edition} onChange={set("feishu_edition")} className={`mt-1 ${inputCls}`} />

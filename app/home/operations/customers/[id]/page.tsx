@@ -91,9 +91,9 @@ function fmtDateTime(iso: string | null): string {
 }
 
 const inputCls =
-  "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
+  "h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200";
 const areaCls =
-  "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
+  "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200";
 
 /** 客户详情页：主档 + 四域页签 + 新建跟进 + 完成/暂挂/取消跟进 */
 export default function CustomerDetailPage() {
@@ -366,7 +366,7 @@ export default function CustomerDetailPage() {
       </Link>
 
       <div>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{c.customerName}</h1>
+        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-200">{c.customerName}</h1>
         <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
           CSM {c.csmName ?? "—"} · 实施 {c.consultantName ?? "—"} · ARR {c.arrRange ?? "—"} · 整体状态{" "}
           {c.overallStatus ?? "—"}
@@ -381,8 +381,8 @@ export default function CustomerDetailPage() {
         </p>
       </div>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">客户主档</h2>
+      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-200">客户主档</h2>
         <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           {data.extraFields.map(({ label, value }) => (
             <div key={label} className="flex gap-2">
@@ -393,7 +393,7 @@ export default function CustomerDetailPage() {
         </dl>
       </section>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {DOMAIN_TABS.map((t) => (
@@ -449,7 +449,7 @@ export default function CustomerDetailPage() {
               className="w-full text-left"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-200">
                     {g.type ?? "（无类型）"}
                       {g.level ? <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">{g.level}</span> : null}
                       </p>
@@ -472,7 +472,7 @@ export default function CustomerDetailPage() {
               {g.trackings.length > 0 && (
             <ul className="space-y-2">
           {g.trackings.map((t) => (
-        <li key={t.recordId} className="rounded-lg bg-white px-3 py-2 text-xs dark:bg-gray-900">
+        <li key={t.recordId} className="rounded-lg bg-white px-3 py-2 text-xs dark:bg-gray-800">
           <p className="text-gray-700 dark:text-gray-300">
           {t.plan ?? "（无计划内容）"} · {fmtDate(t.dueDate)} · 负责人 {t.ownerName ?? "—"}
             </p>
@@ -600,7 +600,7 @@ export default function CustomerDetailPage() {
             role="dialog"
             aria-modal="true"
           >
-            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">新建{DOMAIN_TABS.find((t) => t.key === tab)?.label}跟进</h3>
+            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-200">新建{DOMAIN_TABS.find((t) => t.key === tab)?.label}跟进</h3>
             <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
               {trackTarget
             ? `保存后直接写入多维表格《潮海-客户盘点》，关联事项：${trackTarget.type ?? "（无类型）"}；负责人默认我`
@@ -662,7 +662,7 @@ export default function CustomerDetailPage() {
             role="dialog"
             aria-modal="true"
           >
-            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">新建{ITEM_META[tab].label}</h3>
+            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-200">新建{ITEM_META[tab].label}</h3>
             <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
               保存后直接写入多维表格《潮海-客户盘点》，服务单自动关联当前客户；可同时创建第一条跟进
             </p>
@@ -780,7 +780,7 @@ export default function CustomerDetailPage() {
           onClick={() => setEditTarget(null)}
         >
           <div className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto rounded-t-xl bg-white p-5 shadow-xl sm:w-96 sm:rounded-xl sm:p-6 dark:bg-gray-800" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">编辑跟进</h3>
+            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-200">编辑跟进</h3>
             <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
               保存后写入多维表格《潮海-客户盘点》，记录的「最新修改时间」随之更新
             </p>
@@ -839,7 +839,7 @@ export default function CustomerDetailPage() {
           onClick={() => setSettleTarget(null)}
         >
           <div className="max-h-[85vh] w-[calc(100vw-2rem)] overflow-y-auto rounded-t-xl bg-white p-5 shadow-xl sm:w-96 sm:rounded-xl sm:p-6 dark:bg-gray-800" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">处理跟进</h3>
+            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-200">处理跟进</h3>
             <p className="mt-1 truncate text-xs text-gray-400 dark:text-gray-500">「{settleTarget.plan ?? ""}」</p>
 
             <div className="mt-4 space-y-3">

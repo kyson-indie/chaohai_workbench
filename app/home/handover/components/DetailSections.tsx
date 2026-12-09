@@ -10,7 +10,7 @@ import type { HandoverProjectRow, LoadInfo } from "@/lib/handover";
  */
 
 const inputCls =
-  "h-9 rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
+  "h-9 rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200";
 const btnPrimary =
   "h-9 rounded-lg bg-[#3370ff] px-4 text-sm font-medium text-white transition hover:bg-[#2b5fe3] disabled:opacity-50";
 const btnGhost =
@@ -94,8 +94,8 @@ export function AssignSection({
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-      <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">人员分配</h2>
+    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+      <h2 className="text-base font-semibold text-gray-900 dark:text-gray-200">人员分配</h2>
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">CSM 由 BP 分配、实施顾问由页面指派，保存即生效（无确认环节）</p>
 
       <div className="mt-4 space-y-4">
@@ -189,8 +189,8 @@ export function GroupsSection({
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-      <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">群组建立</h2>
+    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+      <h2 className="text-base font-semibold text-gray-900 dark:text-gray-200">群组建立</h2>
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">仅记录完成状态；实际建群拉人请在飞书客户端人工完成</p>
       <ul className="mt-4 space-y-3">
         {groups.map(({ key, field }) => {
@@ -198,7 +198,7 @@ export function GroupsSection({
           return (
             <li key={key} className="flex items-start justify-between gap-4 rounded-lg bg-gray-50 px-4 py-3 dark:bg-gray-800">
               <div>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{groupLabels[key]}</p>
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{groupLabels[key]}</p>
                 <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{GROUP_GUIDES[key]}</p>
               </div>
               <button
@@ -295,9 +295,9 @@ export function MaterialsSection({
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">交接材料</h2>
+        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-200">交接材料</h2>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
           <input
             type="checkbox"
@@ -328,7 +328,7 @@ export function MaterialsSection({
         ))}
       </ul>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4 dark:border-gray-800">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4 dark:border-gray-700">
         <select value={type} onChange={(e) => setType(e.target.value)} className={`${inputCls} w-40`}>
           {LINK_TYPE_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -401,8 +401,8 @@ export function ServiceStartSection({
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-      <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">客户交接</h2>
+    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+      <h2 className="text-base font-semibold text-gray-900 dark:text-gray-200">客户交接</h2>
       <div className="mt-4 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-gray-700 dark:text-gray-300">
@@ -508,8 +508,8 @@ export function MeetingsSection({ projectId, meetings }: { projectId: number; me
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-      <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">客户交接会议</h2>
+    <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+      <h2 className="text-base font-semibold text-gray-900 dark:text-gray-200">客户交接会议</h2>
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">CSM 邀约客户对接人与关键决策人线上交接；在此登记安排与完成情况</p>
 
       <ul className="mt-4 space-y-2">
@@ -550,7 +550,7 @@ export function MeetingsSection({ projectId, meetings }: { projectId: number; me
         ))}
       </ul>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4 dark:border-gray-800">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4 dark:border-gray-700">
         <input
           type="datetime-local"
           value={plannedAt}

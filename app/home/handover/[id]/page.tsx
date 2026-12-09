@@ -76,14 +76,14 @@ export default async function HandoverDetailPage({ params }: { params: { id: str
         </Link>
       </div>
       <div>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{project.company_name}</h1>
+        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-200">{project.company_name}</h1>
         <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
           创建于 {formatLocalTime(project.created_at) ?? project.created_at}（本地时区）
         </p>
       </div>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">项目基础信息</h2>
+      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-200">项目基础信息</h2>
         <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           {BASIC_FIELDS.map(({ key, label }) => {
             const value = (project as unknown as Record<string, unknown>)[key];
@@ -113,8 +113,8 @@ export default async function HandoverDetailPage({ params }: { params: { id: str
       />
       <MeetingsSection projectId={project.id} meetings={dbMeetings} />
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">操作留痕</h2>
+      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-200">操作留痕</h2>
         <ul className="mt-4 space-y-2 text-xs text-gray-600 dark:text-gray-400">
           {listActions(id).map((a) => (
             <li key={a.id} className="rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-800">

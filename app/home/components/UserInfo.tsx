@@ -7,7 +7,7 @@ import type { UserRow } from "@/lib/db";
  */
 export default function UserInfo({ user }: { user: UserRow }) {
   return (
-    <div className="flex flex-col items-center gap-2 border-t border-gray-100 px-3 py-4 dark:border-gray-800">
+    <div className="flex flex-col items-center gap-2 border-t border-gray-100 px-3 py-4 dark:border-gray-700">
       {user.avatar_url ? (
         // 飞书头像来自外部域名，用原生 img 即可，不走 next/image 域名白名单
         // eslint-disable-next-line @next/next/no-img-element
@@ -21,7 +21,7 @@ export default function UserInfo({ user }: { user: UserRow }) {
           {user.name.slice(0, 1)}
         </div>
       )}
-      <p className="max-w-full truncate text-sm font-medium text-gray-900 dark:text-gray-100">{user.name}</p>
+      <p className="max-w-full truncate text-sm font-medium text-gray-900 dark:text-gray-200">{user.name}</p>
       <form action="/api/auth/logout" method="post" className="w-full">
         <button
           type="submit"

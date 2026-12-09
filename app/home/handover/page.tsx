@@ -21,7 +21,7 @@ export default function HandoverPage() {
     <div className="mx-auto max-w-6xl px-3 py-6 md:px-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">待交接项目池</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-200">待交接项目池</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">登记待交接的客户项目，跟进分配、群组、材料与交接会议</p>
         </div>
         <Link
@@ -32,10 +32,10 @@ export default function HandoverPage() {
         </Link>
       </div>
 
-      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-800 dark:bg-gray-900">
+      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-800">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400">
+            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-800/60 dark:text-gray-400">
               <th className="px-4 py-3 font-medium">客户企业名称</th>
               <th className="px-4 py-3 font-medium">CSM</th>
               <th className="px-4 py-3 font-medium">实施顾问</th>
@@ -55,7 +55,7 @@ export default function HandoverPage() {
             {projects.map((p) => {
               const groupsDone = [p.group_status_docking, p.group_status_internal, p.group_status_customer];
               return (
-                <tr key={p.id} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-800 dark:hover:bg-gray-800/60">
+                <tr key={p.id} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-700 dark:hover:bg-gray-800/60">
                   <td className="px-4 py-3">
                     <Link href={`/home/handover/${p.id}`} className="font-medium text-[#3370ff] hover:underline dark:text-[#5c8bff]">
                       {p.company_name}

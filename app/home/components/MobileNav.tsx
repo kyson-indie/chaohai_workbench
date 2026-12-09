@@ -55,13 +55,13 @@ export default function MobileNav({ user }: { user: UserRow }) {
           {/* 遮罩：点击收起 */}
           <div className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} aria-hidden />
           <aside
-            className="absolute inset-y-0 left-0 flex w-64 max-w-[80vw] flex-col border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+            className="absolute inset-y-0 left-0 flex w-64 max-w-[80vw] flex-col border-r border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
             role="dialog"
             aria-modal="true"
             aria-label="导航菜单"
           >
             <div className="flex items-center justify-between px-4 py-5">
-              <p className="text-base font-bold tracking-tight text-gray-900 dark:text-gray-100">潮海顾问工作台</p>
+              <p className="text-base font-bold tracking-tight text-gray-900 dark:text-gray-200">潮海顾问工作台</p>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -96,7 +96,7 @@ export default function MobileNav({ user }: { user: UserRow }) {
             </nav>
 
             {/* 抽屉内主题切换/提醒快捷区（复用顶栏组件） */}
-            <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-4 pt-3 dark:border-gray-800">
+            <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-4 pt-3 dark:border-gray-700">
               <ThemeToggle />
               <ReminderBell />
             </div>

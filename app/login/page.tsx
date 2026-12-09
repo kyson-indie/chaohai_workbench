@@ -20,9 +20,9 @@ export default async function LoginPage({
   const errorText = searchParams.error ? (ERROR_TEXT[searchParams.error] ?? decodeURIComponent(searchParams.error)) : null;
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-gray-50 px-4 dark:bg-gray-950">
-      <div className="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-10 text-center shadow-sm dark:border-gray-800 dark:bg-gray-900">
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">潮海顾问工作台</h1>
+    <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-gray-50 px-4 dark:bg-gray-900">
+      <div className="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-10 text-center shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-200">潮海顾问工作台</h1>
         <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">使用企业飞书账号登录</p>
 
         <a

@@ -18,11 +18,11 @@ const user = await getSessionUser();
   if (!user) redirect("/login");
 
       return (
-      <div className="flex h-[100dvh] overflow-hidden bg-gray-50 dark:bg-gray-950">
+      <div className="flex h-[100dvh] overflow-hidden bg-gray-50 dark:bg-gray-900">
         <SideMenu user={user} />
           <MobileNav user={user} />
         <div className="min-w-0 flex-1 overflow-y-auto">
-            <div className="sticky top-0 z-10 flex h-12 items-center justify-end gap-2 border-b border-gray-200 bg-white/90 px-3 backdrop-blur md:px-6 dark:border-gray-800 dark:bg-gray-900/90">
+            <div className="sticky top-0 z-10 flex h-12 items-center justify-end gap-2 border-b border-gray-200 bg-white/90 px-3 backdrop-blur md:px-6 dark:border-gray-700 dark:bg-gray-800/90">
         <ThemeToggle />
       <ReminderBell />
     </div>

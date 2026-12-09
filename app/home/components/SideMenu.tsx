@@ -16,9 +16,9 @@ export default function SideMenu({ user }: { user: UserRow }) {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden w-[232px] shrink-0 flex-col border-r border-gray-200 bg-white md:flex dark:border-gray-800 dark:bg-gray-900">
+    <aside className="hidden w-[232px] shrink-0 flex-col border-r border-gray-200 bg-white md:flex dark:border-gray-700 dark:bg-gray-800">
       <div className="px-4 py-5">
-        <p className="text-base font-bold tracking-tight text-gray-900 dark:text-gray-100">潮海顾问工作台</p>
+        <p className="text-base font-bold tracking-tight text-gray-900 dark:text-gray-200">潮海顾问工作台</p>
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 px-3" aria-label="主导航">

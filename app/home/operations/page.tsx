@@ -83,7 +83,7 @@ export default function OperationsTodoPage() {
   return (
     <div className="mx-auto max-w-6xl px-8 py-6">
       <div className="mb-5">
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">我的待办</h1>
+        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-200">我的待办</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           来自《潮海-客户盘点》四张跟进表：负责人是我且未完成的计划，按预计完成排序
         </p>
@@ -112,10 +112,10 @@ export default function OperationsTodoPage() {
         ))}
       </div>
 
-      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-800 dark:bg-gray-900">
+      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-800">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400">
+            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-800/60 dark:text-gray-400">
               <th className="px-4 py-3 font-medium">客户</th>
               <th className="px-4 py-3 font-medium">类型</th>
               <th className="px-4 py-3 font-medium">计划内容</th>
@@ -131,7 +131,7 @@ export default function OperationsTodoPage() {
               </tr>
             )}
             {items.map((t) => (
-              <tr key={`${t.domain}-${t.recordId}`} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-800 dark:hover:bg-gray-800/60">
+              <tr key={`${t.domain}-${t.recordId}`} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-700 dark:hover:bg-gray-800/60">
                 <td className="px-4 py-3 text-gray-800 dark:text-gray-200">{t.customerName ?? "—"}</td>
                 <td className="px-4 py-3">
                   <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">{t.domainLabel}</span>

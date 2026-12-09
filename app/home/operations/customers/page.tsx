@@ -79,7 +79,7 @@ export default function OperationsCustomersPage() {
     <div className="mx-auto max-w-6xl px-8 py-6">
       <div className="mb-5 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">客户列表</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-200">客户列表</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">来自《潮海-客户盘点 · 客户首页》，点击客户进入详情与跟进操作</p>
         </div>
       </div>
@@ -105,10 +105,10 @@ export default function OperationsCustomersPage() {
         </select>
       </div>
 
-      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-800 dark:bg-gray-900">
+      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-800">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400">
+            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-800/60 dark:text-gray-400">
               <th className="px-4 py-3 font-medium">客户全称</th>
               <th className="px-4 py-3 font-medium">CSM</th>
               <th className="px-4 py-3 font-medium">实施</th>
@@ -126,7 +126,7 @@ export default function OperationsCustomersPage() {
               </tr>
             )}
             {list.map((c) => (
-              <tr key={c.recordId} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-800 dark:hover:bg-gray-800/60">
+              <tr key={c.recordId} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-700 dark:hover:bg-gray-800/60">
                 <td className="px-4 py-3">
                   <Link href={`/home/operations/customers/${c.recordId}`} className="font-medium text-[#3370ff] hover:underline dark:text-[#5c8bff]">
                     {c.customerName}
