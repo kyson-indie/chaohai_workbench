@@ -17,16 +17,16 @@ export default function LeadsPage() {
   return (
     <div className="mx-auto max-w-6xl px-3 py-6 md:px-8">
       <div className="mb-5">
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">线索</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        <h1 className="text-xl font-bold text-gray-900">线索</h1>
+        <p className="mt-1 text-sm text-gray-500">
           共 {LEADS.length} 条线索，按线索日期从新到旧排列，每页 {PAGE_SIZE} 条
         </p>
       </div>
 
-      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-800 dark:bg-gray-900">
+      <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-400">
+            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500">
               <th className="px-4 py-3 font-medium">客户名称</th>
               <th className="px-4 py-3 font-medium">所在城市</th>
               <th className="px-4 py-3 font-medium">所属行业</th>
@@ -38,14 +38,14 @@ export default function LeadsPage() {
           </thead>
           <tbody>
             {rows.map((lead, i) => (
-              <tr key={`${lead.date}-${i}`} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-800 dark:hover:bg-gray-800/60">
-                <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">{lead.customerName}</td>
-                <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{lead.city}</td>
-                <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{lead.industry}</td>
-                <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{lead.scale}</td>
-                <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{lead.date}</td>
-                <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{lead.probability}</td>
-                <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{lead.contactLevel}</td>
+              <tr key={`${lead.date}-${i}`} className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60">
+                <td className="px-4 py-3 font-medium text-gray-900">{lead.customerName}</td>
+                <td className="px-4 py-3 text-gray-700">{lead.city}</td>
+                <td className="px-4 py-3 text-gray-700">{lead.industry}</td>
+                <td className="px-4 py-3 text-gray-700">{lead.scale}</td>
+                <td className="px-4 py-3 text-gray-700">{lead.date}</td>
+                <td className="px-4 py-3 text-gray-700">{lead.probability}</td>
+                <td className="px-4 py-3 text-gray-700">{lead.contactLevel}</td>
               </tr>
             ))}
           </tbody>
@@ -58,7 +58,7 @@ export default function LeadsPage() {
           type="button"
           onClick={() => setPage(safePage - 1)}
           disabled={safePage <= 1}
-          className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
+          className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           上一页
         </button>
@@ -70,7 +70,7 @@ export default function LeadsPage() {
             className={
               p === safePage
                 ? "rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-                : "rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                : "rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
             }
           >
             {p}
@@ -80,12 +80,12 @@ export default function LeadsPage() {
           type="button"
           onClick={() => setPage(safePage + 1)}
           disabled={safePage >= totalPages}
-          className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
+          className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           下一页
         </button>
       </div>
-      <p className="mt-2 text-center text-xs text-gray-400 dark:text-gray-500">
+      <p className="mt-2 text-center text-xs text-gray-400">
         第 {safePage} / {totalPages} 页（第 {(safePage - 1) * PAGE_SIZE + 1}~{Math.min(safePage * PAGE_SIZE, LEADS.length)} 条）
       </p>
     </div>
