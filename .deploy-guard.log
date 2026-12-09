@@ -1,0 +1,783 @@
+[deploy-guard 2026-11-27 21:10:02] 【潮海顾问工作台】提醒：服务器有 4 个已提交未推送的 commit（线上 089e2da 领先远端 3d7fb1e），请尽快 git push，否则其他端拉不到这些改动
+[deploy-guard 2026-11-27 21:44:07] 检测到部署落后（远端 ee46d602420df1e5ba6d69b43e94a92a587cdf11 / 线上 283de11204fc1f52dac70bab9401a6eaefd0602e，落后 18 分钟），尝试自愈
+[auto-update 2026-11-27 21:44:07] 上一次更新仍在进行，跳过
+[deploy-guard 2026-11-30 10:53:02] 检测到部署落后（远端 3f8f951d1d075f1e71defb1158671a62dc461731 / 线上 ee46d602420df1e5ba6d69b43e94a92a587cdf11，落后 3 分钟），尝试自愈
+[auto-update 2026-11-30 10:53:02] 发现新提交 ee46d602420df1e5ba6d69b43e94a92a587cdf11 → 3f8f951d1d075f1e71defb1158671a62dc461731，开始更新
+Updating ee46d60..3f8f951
+Fast-forward
+ app/home/handover/page.tsx | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  ▲ Next.js 14.2.25
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/11) ...
+   Generating static pages (2/11) 
+   Generating static pages (5/11) 
+   Generating static pages (8/11) 
+ ✓ Generating static pages (11/11)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size     First Load JS
+┌ ƒ /                                            153 B          87.3 kB
+├ ○ /_not-found                                  873 B            88 kB
+├ ƒ /api/auth/callback/feishu                    0 B                0 B
+├ ƒ /api/auth/login                              0 B                0 B
+├ ƒ /api/auth/logout                             0 B                0 B
+├ ƒ /api/handover/projects                       0 B                0 B
+├ ƒ /api/handover/projects/[id]                  0 B                0 B
+├ ƒ /api/handover/projects/[id]/archive-doc      0 B                0 B
+├ ƒ /api/handover/projects/[id]/client-meetings  0 B                0 B
+├ ƒ /api/handover/projects/[id]/consultant       0 B                0 B
+├ ƒ /api/handover/projects/[id]/contacts         0 B                0 B
+├ ƒ /api/handover/projects/[id]/csm              0 B                0 B
+├ ƒ /api/handover/projects/[id]/groups           0 B                0 B
+├ ƒ /api/handover/projects/[id]/links            0 B                0 B
+├ ƒ /api/handover/projects/[id]/service-start    0 B                0 B
+├ ƒ /api/handover/reminders                      0 B                0 B
+├ ƒ /api/handover/reminders/c360                 0 B                0 B
+├ ƒ /api/version                                 0 B                0 B
+├ ƒ /home                                        153 B          87.3 kB
+├ ƒ /home/handover                               175 B          94.1 kB
+├ ƒ /home/handover/[id]                          4.29 kB        98.2 kB
+├ ƒ /home/handover/new                           1.92 kB          89 kB
+├ ƒ /home/operations                             153 B          87.3 kB
+├ ƒ /home/presales                               153 B          87.3 kB
+└ ƒ /login                                       153 B          87.3 kB
++ First Load JS shared by all                    87.1 kB
+  ├ chunks/117-482c903a962deace.js               31.6 kB
+  ├ chunks/fd9d1056-42a1c2df9c4a85a8.js          53.6 kB
+  └ other shared chunks (total)                  1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[auto-update 2026-11-30 10:53:02] 更新完成：3f8f951 自检 200
+[deploy-guard 2026-12-07 13:53:03] 检测到部署落后（远端 e9543264186fa7686b4e57992188fd5620c0a794 / 线上 00d1d8771d0e5ffe8ece27ec6712fe77a3622eea，落后 4 分钟），尝试自愈
+[auto-update 2026-12-07 13:53:03] 本地版本尚未成功构建（00d1d8771d0e5ffe8ece27ec6712fe77a3622eea → e9543264186fa7686b4e57992188fd5620c0a794），重试构建
+  ▲ Next.js 14.2.25
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/12) ...
+   Generating static pages (3/12) 
+   Generating static pages (6/12) 
+   Generating static pages (9/12) 
+ ✓ Generating static pages (12/12)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size     First Load JS
+┌ ƒ /                                            150 B          87.3 kB
+├ ○ /_not-found                                  873 B            88 kB
+├ ƒ /api/auth/callback/feishu                    0 B                0 B
+├ ƒ /api/auth/login                              0 B                0 B
+├ ƒ /api/auth/logout                             0 B                0 B
+├ ƒ /api/handover/projects                       0 B                0 B
+├ ƒ /api/handover/projects/[id]                  0 B                0 B
+├ ƒ /api/handover/projects/[id]/archive-doc      0 B                0 B
+├ ƒ /api/handover/projects/[id]/client-meetings  0 B                0 B
+├ ƒ /api/handover/projects/[id]/consultant       0 B                0 B
+├ ƒ /api/handover/projects/[id]/contacts         0 B                0 B
+├ ƒ /api/handover/projects/[id]/csm              0 B                0 B
+├ ƒ /api/handover/projects/[id]/groups           0 B                0 B
+├ ƒ /api/handover/projects/[id]/links            0 B                0 B
+├ ƒ /api/handover/projects/[id]/service-start    0 B                0 B
+├ ƒ /api/handover/reminders                      0 B                0 B
+├ ƒ /api/handover/reminders/c360                 0 B                0 B
+├ ƒ /api/operations/customers                    0 B                0 B
+├ ƒ /api/operations/todo                         0 B                0 B
+├ ƒ /api/operations/tracking                     0 B                0 B
+├ ƒ /api/operations/tracking/settle              0 B                0 B
+├ ƒ /api/version                                 0 B                0 B
+├ ƒ /home                                        150 B          87.3 kB
+├ ƒ /home/handover                               175 B          94.1 kB
+├ ƒ /home/handover/[id]                          4.3 kB         98.2 kB
+├ ƒ /home/handover/new                           1.94 kB        89.1 kB
+├ ƒ /home/operations                             1.81 kB        95.7 kB
+├ ƒ /home/operations/customers                   1.75 kB        95.7 kB
+├ ƒ /home/operations/customers/[id]              3.31 kB        97.2 kB
+├ ƒ /home/presales                               150 B          87.3 kB
+└ ƒ /login                                       150 B          87.3 kB
++ First Load JS shared by all                    87.1 kB
+  ├ chunks/117-ee0ec6c695629785.js               31.6 kB
+  ├ chunks/fd9d1056-88c8a1669018f964.js          53.6 kB
+  └ other shared chunks (total)                  1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[auto-update 2026-12-07 13:53:03] 更新完成：e954326 自检 200
+[deploy-guard 2026-12-07 14:51:08] 检测到部署落后（远端 ff7484699f67d76cabaf8606457ee6845ced71ee / 线上 e9543264186fa7686b4e57992188fd5620c0a794，落后 7 分钟），尝试自愈
+[auto-update 2026-12-07 14:51:08] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 14:51:08] 【潮海顾问工作台】部署异常：远端 main 为 ff74846，线上仍为 e954326（自愈失败）。请检查服务器 .deploy.log
+[deploy-guard 2026-12-07 14:54:02] 检测到部署落后（远端 ff7484699f67d76cabaf8606457ee6845ced71ee / 线上 e9543264186fa7686b4e57992188fd5620c0a794，落后 11 分钟），尝试自愈
+[deploy-guard 2026-12-07 14:55:03] 检测到部署落后（远端 ff7484699f67d76cabaf8606457ee6845ced71ee / 线上 e9543264186fa7686b4e57992188fd5620c0a794，落后 12 分钟），尝试自愈
+[auto-update 2026-12-07 14:55:03] 上一次更新仍在进行，跳过
+fatal: unable to access 'https://github.com/kyson-indie/chaohai_workbench.git/': Failed to connect to github.com port 443: Connection timed out
+[auto-update 2026-12-07 14:54:02] git fetch 失败（网络），本次跳过
+[deploy-guard 2026-12-07 14:56:18] 检测到部署落后（远端 ff7484699f67d76cabaf8606457ee6845ced71ee / 线上 e9543264186fa7686b4e57992188fd5620c0a794，落后 13 分钟），尝试自愈
+[auto-update 2026-12-07 14:56:18] 本地版本尚未成功构建（e9543264186fa7686b4e57992188fd5620c0a794 → ff7484699f67d76cabaf8606457ee6845ced71ee），重试构建
+  ▲ Next.js 14.2.25
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/12) ...
+   Generating static pages (3/12) 
+   Generating static pages (6/12) 
+   Generating static pages (9/12) 
+ ✓ Generating static pages (12/12)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size     First Load JS
+┌ ƒ /                                            150 B          87.3 kB
+├ ○ /_not-found                                  873 B            88 kB
+├ ƒ /api/auth/callback/feishu                    0 B                0 B
+├ ƒ /api/auth/login                              0 B                0 B
+├ ƒ /api/auth/logout                             0 B                0 B
+├ ƒ /api/handover/projects                       0 B                0 B
+├ ƒ /api/handover/projects/[id]                  0 B                0 B
+├ ƒ /api/handover/projects/[id]/archive-doc      0 B                0 B
+├ ƒ /api/handover/projects/[id]/client-meetings  0 B                0 B
+├ ƒ /api/handover/projects/[id]/consultant       0 B                0 B
+├ ƒ /api/handover/projects/[id]/contacts         0 B                0 B
+├ ƒ /api/handover/projects/[id]/csm              0 B                0 B
+├ ƒ /api/handover/projects/[id]/groups           0 B                0 B
+├ ƒ /api/handover/projects/[id]/links            0 B                0 B
+├ ƒ /api/handover/projects/[id]/service-start    0 B                0 B
+├ ƒ /api/handover/reminders                      0 B                0 B
+├ ƒ /api/handover/reminders/c360                 0 B                0 B
+├ ƒ /api/operations/customers                    0 B                0 B
+├ ƒ /api/operations/todo                         0 B                0 B
+├ ƒ /api/operations/tracking                     0 B                0 B
+├ ƒ /api/operations/tracking/settle              0 B                0 B
+├ ƒ /api/version                                 0 B                0 B
+├ ƒ /home                                        150 B          87.3 kB
+├ ƒ /home/handover                               175 B          94.1 kB
+├ ƒ /home/handover/[id]                          4.3 kB         98.2 kB
+├ ƒ /home/handover/new                           1.94 kB        89.1 kB
+├ ƒ /home/operations                             1.81 kB        95.7 kB
+├ ƒ /home/operations/customers                   1.75 kB        95.7 kB
+├ ƒ /home/operations/customers/[id]              3.31 kB        97.2 kB
+├ ƒ /home/presales                               150 B          87.3 kB
+└ ƒ /login                                       150 B          87.3 kB
++ First Load JS shared by all                    87.1 kB
+  ├ chunks/117-ee0ec6c695629785.js               31.6 kB
+  ├ chunks/fd9d1056-88c8a1669018f964.js          53.6 kB
+  └ other shared chunks (total)                  1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[auto-update 2026-12-07 14:56:18] 更新完成：ff74846 自检 200
+[deploy-guard 2026-12-07 15:35:04] 检测到部署落后（远端 be4d685776fdabf39b19efe97ba7686bff5b875f / 线上 84d4a7b88a1ad823ae8248cc71d842c0b92fae76，落后 5 分钟），尝试自愈
+[auto-update 2026-12-07 15:35:04] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 15:35:04] 【潮海顾问工作台】部署异常：远端 main 为 be4d685，线上仍为 84d4a7b（自愈失败）。请检查服务器 .deploy.log
+[deploy-guard 2026-12-07 15:38:34] 检测到部署落后（远端 be4d685776fdabf39b19efe97ba7686bff5b875f / 线上 84d4a7b88a1ad823ae8248cc71d842c0b92fae76，落后 8 分钟），尝试自愈
+[auto-update 2026-12-07 15:38:34] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 15:45:07] 检测到部署落后（远端 be4d685776fdabf39b19efe97ba7686bff5b875f / 线上 84d4a7b88a1ad823ae8248cc71d842c0b92fae76，落后 14 分钟），尝试自愈
+[auto-update 2026-12-07 15:45:07] 本地版本尚未成功构建（84d4a7b88a1ad823ae8248cc71d842c0b92fae76 → 7bc11ff05ebde96f6d872cddead829f1e668643d），重试构建
+  ▲ Next.js 14.2.25
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/12) ...
+   Generating static pages (3/12) 
+   Generating static pages (6/12) 
+   Generating static pages (9/12) 
+ ✓ Generating static pages (12/12)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size     First Load JS
+┌ ƒ /                                            150 B          87.3 kB
+├ ○ /_not-found                                  873 B            88 kB
+├ ƒ /api/auth/callback/feishu                    0 B                0 B
+├ ƒ /api/auth/login                              0 B                0 B
+├ ƒ /api/auth/logout                             0 B                0 B
+├ ƒ /api/handover/projects                       0 B                0 B
+├ ƒ /api/handover/projects/[id]                  0 B                0 B
+├ ƒ /api/handover/projects/[id]/archive-doc      0 B                0 B
+├ ƒ /api/handover/projects/[id]/client-meetings  0 B                0 B
+├ ƒ /api/handover/projects/[id]/consultant       0 B                0 B
+├ ƒ /api/handover/projects/[id]/contacts         0 B                0 B
+├ ƒ /api/handover/projects/[id]/csm              0 B                0 B
+├ ƒ /api/handover/projects/[id]/groups           0 B                0 B
+├ ƒ /api/handover/projects/[id]/links            0 B                0 B
+├ ƒ /api/handover/projects/[id]/service-start    0 B                0 B
+├ ƒ /api/handover/reminders                      0 B                0 B
+├ ƒ /api/handover/reminders/c360                 0 B                0 B
+├ ƒ /api/operations/customers                    0 B                0 B
+├ ƒ /api/operations/todo                         0 B                0 B
+├ ƒ /api/operations/tracking                     0 B                0 B
+├ ƒ /api/operations/tracking/settle              0 B                0 B
+├ ƒ /api/version                                 0 B                0 B
+├ ƒ /home                                        150 B          87.3 kB
+├ ƒ /home/handover                               175 B          94.1 kB
+├ ƒ /home/handover/[id]                          4.3 kB         98.2 kB
+├ ƒ /home/handover/new                           1.94 kB        89.1 kB
+├ ƒ /home/operations                             1.81 kB        95.7 kB
+├ ƒ /home/operations/customers                   1.75 kB        95.7 kB
+├ ƒ /home/operations/customers/[id]              3.31 kB        97.2 kB
+├ ƒ /home/presales                               150 B          87.3 kB
+└ ƒ /login                                       150 B          87.3 kB
++ First Load JS shared by all                    87.1 kB
+  ├ chunks/117-ee0ec6c695629785.js               31.6 kB
+  ├ chunks/fd9d1056-88c8a1669018f964.js          53.6 kB
+  └ other shared chunks (total)                  1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[auto-update 2026-12-07 15:45:07] 更新完成：7bc11ff 自检 200
+[deploy-guard 2026-12-07 16:13:03] 检测到部署落后（远端 d274fcb6c0e9ef373d8101b972da4c60161fe0a8 / 线上 7bc11ff05ebde96f6d872cddead829f1e668643d，落后 2 分钟），尝试自愈
+[auto-update 2026-12-07 16:13:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 16:14:03] 检测到部署落后（远端 d274fcb6c0e9ef373d8101b972da4c60161fe0a8 / 线上 7bc11ff05ebde96f6d872cddead829f1e668643d，落后 3 分钟），尝试自愈
+[auto-update 2026-12-07 16:14:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 16:57:02] 检测到部署落后（远端 5ee1b8c6573331b0666c3f3b874f6f4c25db7c80 / 线上 d274fcb6c0e9ef373d8101b972da4c60161fe0a8，落后 8 分钟），尝试自愈
+[auto-update 2026-12-07 16:57:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 16:57:02] 【潮海顾问工作台】部署异常：远端 main 为 5ee1b8c，线上仍为 d274fcb（自愈失败）。请检查服务器 .deploy.log
+[deploy-guard 2026-12-07 17:06:03] 检测到部署落后（远端 5ee1b8c6573331b0666c3f3b874f6f4c25db7c80 / 线上 d274fcb6c0e9ef373d8101b972da4c60161fe0a8，落后 17 分钟），尝试自愈
+[auto-update 2026-12-07 17:06:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 17:07:03] 检测到部署落后（远端 5ee1b8c6573331b0666c3f3b874f6f4c25db7c80 / 线上 d274fcb6c0e9ef373d8101b972da4c60161fe0a8，落后 18 分钟），尝试自愈
+[auto-update 2026-12-07 17:07:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 17:11:02] 检测到部署落后（远端 5ee1b8c6573331b0666c3f3b874f6f4c25db7c80 / 线上 d274fcb6c0e9ef373d8101b972da4c60161fe0a8，落后 22 分钟），尝试自愈
+[auto-update 2026-12-07 17:11:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 17:14:03] 检测到部署落后（远端 5ee1b8c6573331b0666c3f3b874f6f4c25db7c80 / 线上 d274fcb6c0e9ef373d8101b972da4c60161fe0a8，落后 25 分钟），尝试自愈
+[auto-update 2026-12-07 17:14:03] 上一次更新仍在进行，跳过
+/home/codem/chaohai_workbench/deploy/deploy-guard.sh: line 63: 1647398 Killed                  git fetch origin main --quiet 2> /dev/null
+/home/codem/chaohai_workbench/deploy/deploy-guard.sh: line 63: 1647014 Killed                  git fetch origin main --quiet 2> /dev/null
+[deploy-guard 2026-12-07 17:19:02] 检测到部署落后（远端 5ee1b8c6573331b0666c3f3b874f6f4c25db7c80 / 线上 d274fcb6c0e9ef373d8101b972da4c60161fe0a8，落后 30 分钟），尝试自愈
+[auto-update 2026-12-07 17:19:02] 本地版本尚未成功构建（d274fcb6c0e9ef373d8101b972da4c60161fe0a8 → e65856b0a8968b26a77a38bd100c31639ae58c23），重试构建
+  ▲ Next.js 14.2.25
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/12) ...
+   Generating static pages (3/12) 
+   Generating static pages (6/12) 
+   Generating static pages (9/12) 
+ ✓ Generating static pages (12/12)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size     First Load JS
+┌ ƒ /                                            150 B          87.3 kB
+├ ○ /_not-found                                  873 B            88 kB
+├ ƒ /api/auth/callback/feishu                    0 B                0 B
+├ ƒ /api/auth/login                              0 B                0 B
+├ ƒ /api/auth/logout                             0 B                0 B
+├ ƒ /api/handover/projects                       0 B                0 B
+├ ƒ /api/handover/projects/[id]                  0 B                0 B
+├ ƒ /api/handover/projects/[id]/archive-doc      0 B                0 B
+├ ƒ /api/handover/projects/[id]/client-meetings  0 B                0 B
+├ ƒ /api/handover/projects/[id]/consultant       0 B                0 B
+├ ƒ /api/handover/projects/[id]/contacts         0 B                0 B
+├ ƒ /api/handover/projects/[id]/csm              0 B                0 B
+├ ƒ /api/handover/projects/[id]/groups           0 B                0 B
+├ ƒ /api/handover/projects/[id]/links            0 B                0 B
+├ ƒ /api/handover/projects/[id]/service-start    0 B                0 B
+├ ƒ /api/handover/reminders                      0 B                0 B
+├ ƒ /api/handover/reminders/c360                 0 B                0 B
+├ ƒ /api/operations/customers                    0 B                0 B
+├ ƒ /api/operations/todo                         0 B                0 B
+├ ƒ /api/operations/tracking                     0 B                0 B
+├ ƒ /api/operations/tracking/settle              0 B                0 B
+├ ƒ /api/version                                 0 B                0 B
+├ ƒ /home                                        150 B          87.3 kB
+├ ƒ /home/handover                               175 B          94.1 kB
+├ ƒ /home/handover/[id]                          4.3 kB         98.2 kB
+├ ƒ /home/handover/new                           1.94 kB        89.1 kB
+├ ƒ /home/operations                             1.81 kB        95.7 kB
+├ ƒ /home/operations/customers                   1.75 kB        95.7 kB
+├ ƒ /home/operations/customers/[id]              3.31 kB        97.2 kB
+├ ƒ /home/presales                               150 B          87.3 kB
+└ ƒ /login                                       150 B          87.3 kB
++ First Load JS shared by all                    87.1 kB
+  ├ chunks/117-ee0ec6c695629785.js               31.6 kB
+  ├ chunks/fd9d1056-88c8a1669018f964.js          53.6 kB
+  └ other shared chunks (total)                  1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[auto-update 2026-12-07 17:19:02] 更新完成：e65856b 自检 200
+[deploy-guard 2026-12-07 17:52:03] 检测到部署落后（远端 aba7df8906f3080e7b91cec79f3050dce4bcd633 / 线上 e65856b0a8968b26a77a38bd100c31639ae58c23，落后 2 分钟），尝试自愈
+[auto-update 2026-12-07 17:52:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-07 18:31:02] 【潮海顾问工作台】提醒：服务器有 1 个已提交未推送的 commit（线上 60fb637 领先远端 aba7df8），请尽快 git push，否则其他端拉不到这些改动
+[deploy-guard 2026-12-07 19:15:03] 检测到部署落后（远端 60e57f94113cdd13a9581b6db1a33a34450e45b9 / 线上 60fb6374aac4c9960da9222a55cf72def699167b，落后 4 分钟），尝试自愈
+[auto-update 2026-12-07 19:15:03] 本地版本尚未成功构建（60fb6374aac4c9960da9222a55cf72def699167b → 60e57f94113cdd13a9581b6db1a33a34450e45b9），重试构建
+  ▲ Next.js 14.2.25
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/12) ...
+   Generating static pages (3/12) 
+   Generating static pages (6/12) 
+   Generating static pages (9/12) 
+ ✓ Generating static pages (12/12)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size     First Load JS
+┌ ƒ /                                            150 B          87.3 kB
+├ ○ /_not-found                                  873 B            88 kB
+├ ƒ /api/auth/callback/feishu                    0 B                0 B
+├ ƒ /api/auth/login                              0 B                0 B
+├ ƒ /api/auth/logout                             0 B                0 B
+├ ƒ /api/handover/projects                       0 B                0 B
+├ ƒ /api/handover/projects/[id]                  0 B                0 B
+├ ƒ /api/handover/projects/[id]/archive-doc      0 B                0 B
+├ ƒ /api/handover/projects/[id]/client-meetings  0 B                0 B
+├ ƒ /api/handover/projects/[id]/consultant       0 B                0 B
+├ ƒ /api/handover/projects/[id]/contacts         0 B                0 B
+├ ƒ /api/handover/projects/[id]/csm              0 B                0 B
+├ ƒ /api/handover/projects/[id]/groups           0 B                0 B
+├ ƒ /api/handover/projects/[id]/links            0 B                0 B
+├ ƒ /api/handover/projects/[id]/service-start    0 B                0 B
+├ ƒ /api/handover/reminders                      0 B                0 B
+├ ƒ /api/handover/reminders/c360                 0 B                0 B
+├ ƒ /api/operations/customers                    0 B                0 B
+├ ƒ /api/operations/todo                         0 B                0 B
+├ ƒ /api/operations/tracking                     0 B                0 B
+├ ƒ /api/operations/tracking/settle              0 B                0 B
+├ ƒ /api/version                                 0 B                0 B
+├ ƒ /home                                        150 B          87.3 kB
+├ ƒ /home/handover                               175 B          94.1 kB
+├ ƒ /home/handover/[id]                          4.3 kB         98.2 kB
+├ ƒ /home/handover/new                           1.94 kB        89.1 kB
+├ ƒ /home/operations                             1.81 kB        95.7 kB
+├ ƒ /home/operations/customers                   1.75 kB        95.7 kB
+├ ƒ /home/operations/customers/[id]              3.36 kB        97.3 kB
+├ ƒ /home/presales                               150 B          87.3 kB
+└ ƒ /login                                       150 B          87.3 kB
++ First Load JS shared by all                    87.1 kB
+  ├ chunks/117-ee0ec6c695629785.js               31.6 kB
+  ├ chunks/fd9d1056-88c8a1669018f964.js          53.6 kB
+  └ other shared chunks (total)                  1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[auto-update 2026-12-07 19:15:03] 更新完成：60e57f9 自检 200
+[deploy-guard 2026-12-07 20:03:03] 【潮海顾问工作台】提醒：服务器有 1 个已提交未推送的 commit（线上 c1229db 领先远端 60e57f9），请尽快 git push，否则其他端拉不到这些改动
+[deploy-guard 2026-12-08 00:01:03] 【潮海顾问工作台】提醒：服务器有 2 个已提交未推送的 commit（线上 3eb86c1 领先远端 60e57f9），请尽快 git push，否则其他端拉不到这些改动
+[deploy-guard 2026-12-08 09:47:03] 【潮海顾问工作台】提醒：服务器有 1 个已提交未推送的 commit（线上 5640fd6 领先远端 8e38319），请尽快 git push，否则其他端拉不到这些改动
+[deploy-guard 2026-12-08 10:12:02] 检测到部署落后（远端 0c258157b2b9e3b6fb6d2e40e5962d90e5017405 / 线上 5640fd6c941abaccc243ed6fd9c9c9c2ea7219b6，落后 3 分钟），尝试自愈
+[auto-update 2026-12-08 10:12:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 10:14:02] 检测到部署落后（远端 0c258157b2b9e3b6fb6d2e40e5962d90e5017405 / 线上 5640fd6c941abaccc243ed6fd9c9c9c2ea7219b6，落后 5 分钟），尝试自愈
+[auto-update 2026-12-08 10:14:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 10:15:04] 检测到部署落后（远端 0c258157b2b9e3b6fb6d2e40e5962d90e5017405 / 线上 5640fd6c941abaccc243ed6fd9c9c9c2ea7219b6，落后 6 分钟），尝试自愈
+[auto-update 2026-12-08 10:15:04] 本地版本尚未成功构建（5640fd6c941abaccc243ed6fd9c9c9c2ea7219b6 → 0c258157b2b9e3b6fb6d2e40e5962d90e5017405），重试构建
+  ▲ Next.js 14.2.25
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/12) ...
+   Generating static pages (3/12) 
+   Generating static pages (6/12) 
+   Generating static pages (9/12) 
+ ✓ Generating static pages (12/12)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size     First Load JS
+┌ ƒ /                                            150 B          87.3 kB
+├ ○ /_not-found                                  873 B            88 kB
+├ ƒ /api/auth/callback/feishu                    0 B                0 B
+├ ƒ /api/auth/login                              0 B                0 B
+├ ƒ /api/auth/logout                             0 B                0 B
+├ ƒ /api/handover/projects                       0 B                0 B
+├ ƒ /api/handover/projects/[id]                  0 B                0 B
+├ ƒ /api/handover/projects/[id]/archive-doc      0 B                0 B
+├ ƒ /api/handover/projects/[id]/client-meetings  0 B                0 B
+├ ƒ /api/handover/projects/[id]/consultant       0 B                0 B
+├ ƒ /api/handover/projects/[id]/contacts         0 B                0 B
+├ ƒ /api/handover/projects/[id]/csm              0 B                0 B
+├ ƒ /api/handover/projects/[id]/groups           0 B                0 B
+├ ƒ /api/handover/projects/[id]/links            0 B                0 B
+├ ƒ /api/handover/projects/[id]/service-start    0 B                0 B
+├ ƒ /api/handover/reminders                      0 B                0 B
+├ ƒ /api/handover/reminders/c360                 0 B                0 B
+├ ƒ /api/operations/customers                    0 B                0 B
+├ ƒ /api/operations/item                         0 B                0 B
+├ ƒ /api/operations/todo                         0 B                0 B
+├ ƒ /api/operations/tracking                     0 B                0 B
+├ ƒ /api/operations/tracking/settle              0 B                0 B
+├ ƒ /api/version                                 0 B                0 B
+├ ƒ /home                                        150 B          87.3 kB
+├ ƒ /home/handover                               175 B          94.1 kB
+├ ƒ /home/handover/[id]                          4.3 kB         98.2 kB
+├ ƒ /home/handover/new                           1.94 kB        89.1 kB
+├ ƒ /home/operations                             1.81 kB        95.7 kB
+├ ƒ /home/operations/customers                   1.75 kB        95.7 kB
+├ ƒ /home/operations/customers/[id]              4.65 kB        98.6 kB
+├ ƒ /home/presales                               150 B          87.3 kB
+└ ƒ /login                                       150 B          87.3 kB
++ First Load JS shared by all                    87.1 kB
+  ├ chunks/117-ee0ec6c695629785.js               31.6 kB
+  ├ chunks/fd9d1056-88c8a1669018f964.js          53.6 kB
+  └ other shared chunks (total)                  1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[auto-update 2026-12-08 10:15:04] 更新完成：0c25815 自检 200
+[deploy-guard 2026-12-08 11:25:14] 【潮海顾问工作台】提醒：服务器有 1 个已提交未推送的 commit（线上 5cd1f03 领先远端 73c0c3f），请尽快 git push，否则其他端拉不到这些改动
+[deploy-guard 2026-12-08 12:21:02] 【潮海顾问工作台】提醒：服务器有 1 个已提交未推送的 commit（线上 8caf45c 领先远端 d2eafb3），请尽快 git push，否则其他端拉不到这些改动
+[deploy-guard 2026-12-08 14:48:03] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 6 分钟），尝试自愈
+[auto-update 2026-12-08 14:48:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 14:50:03] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 8 分钟），尝试自愈
+[auto-update 2026-12-08 14:50:03] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 14:50:03] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 14:51:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 9 分钟），尝试自愈
+[auto-update 2026-12-08 14:51:02] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 14:51:02] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 14:52:03] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 10 分钟），尝试自愈
+[auto-update 2026-12-08 14:52:03] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 14:52:03] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 14:53:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 11 分钟），尝试自愈
+[auto-update 2026-12-08 14:53:02] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 14:53:02] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 14:54:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 12 分钟），尝试自愈
+[auto-update 2026-12-08 14:54:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 14:55:03] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 13 分钟），尝试自愈
+[auto-update 2026-12-08 14:55:03] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 14:55:03] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 14:56:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 14 分钟），尝试自愈
+[auto-update 2026-12-08 14:56:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 14:57:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 15 分钟），尝试自愈
+[auto-update 2026-12-08 14:57:02] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 14:57:02] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 14:58:03] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 16 分钟），尝试自愈
+[auto-update 2026-12-08 14:58:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 14:59:04] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 17 分钟），尝试自愈
+[auto-update 2026-12-08 14:59:04] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 14:59:04] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:00:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 18 分钟），尝试自愈
+[auto-update 2026-12-08 15:00:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 15:01:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 19 分钟），尝试自愈
+[auto-update 2026-12-08 15:01:02] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:01:02] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:02:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 20 分钟），尝试自愈
+[auto-update 2026-12-08 15:02:02] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:02:02] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:03:03] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 21 分钟），尝试自愈
+[auto-update 2026-12-08 15:03:03] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:03:03] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:04:05] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 22 分钟），尝试自愈
+[auto-update 2026-12-08 15:04:05] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:04:05] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:05:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 23 分钟），尝试自愈
+[auto-update 2026-12-08 15:05:02] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:05:02] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:06:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 24 分钟），尝试自愈
+[auto-update 2026-12-08 15:06:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 15:07:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 25 分钟），尝试自愈
+[auto-update 2026-12-08 15:07:02] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:07:02] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:08:03] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 26 分钟），尝试自愈
+[auto-update 2026-12-08 15:08:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 15:09:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 27 分钟），尝试自愈
+[auto-update 2026-12-08 15:09:02] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:09:02] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:10:03] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 28 分钟），尝试自愈
+[auto-update 2026-12-08 15:10:03] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:10:03] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:11:34] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 29 分钟），尝试自愈
+[auto-update 2026-12-08 15:11:34] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:11:34] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:18:06] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 36 分钟），尝试自愈
+[auto-update 2026-12-08 15:18:06] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 15:19:03] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 37 分钟），尝试自愈
+[auto-update 2026-12-08 15:19:03] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:19:03] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:20:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 38 分钟），尝试自愈
+[auto-update 2026-12-08 15:20:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 15:21:05] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 39 分钟），尝试自愈
+[auto-update 2026-12-08 15:21:05] 发现新提交 edf358f24e0a3e568beadda4d5830a13d121ed8b → 1f775b2c198d87f31cf79c7a409bd0350f726878，开始更新
+hint: Diverging branches can't be fast-forwarded, you need to either:
+hint: 
+hint: 	git merge --no-ff
+hint: 
+hint: or:
+hint: 
+hint: 	git rebase
+hint: 
+hint: Disable this message with "git config advice.diverging false"
+fatal: Not possible to fast-forward, aborting.
+[auto-update 2026-12-08 15:21:05] 本地有未提交改动阻碍合并，中止本次更新（服务未受影响）
+[deploy-guard 2026-12-08 15:22:02] 检测到部署落后（远端 1f775b2c198d87f31cf79c7a409bd0350f726878 / 线上 edf358f24e0a3e568beadda4d5830a13d121ed8b，落后 40 分钟），尝试自愈
+[auto-update 2026-12-08 15:22:02] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 15:42:03] 检测到部署落后（远端 f9e70e5c081688e91eb0e64805fe8312450579c7 / 线上 19ffaca8e74cf7066f3a6a883d6993266c61e222，落后 2 分钟），尝试自愈
+[auto-update 2026-12-08 15:42:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 15:42:03] 【潮海顾问工作台】部署异常：远端 main 为 f9e70e5，线上仍为 19ffaca（自愈失败）。请检查服务器 .deploy.log
+[deploy-guard 2026-12-08 15:46:05] 检测到部署落后（远端 f9e70e5c081688e91eb0e64805fe8312450579c7 / 线上 19ffaca8e74cf7066f3a6a883d6993266c61e222，落后 6 分钟），尝试自愈
+[auto-update 2026-12-08 15:46:05] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 17:25:04] 检测到部署落后（远端 120cdd2219558df4c8eedde86963f40a4dfd88ec / 线上 ，落后 5 分钟），尝试自愈
+[auto-update 2026-12-08 17:25:04] 本地版本尚未成功构建（0441b187952f48dd3193003261e03becac6afee2 → 120cdd2219558df4c8eedde86963f40a4dfd88ec），重试构建
+  ▲ Next.js 14.2.25
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/15) ...
+   Generating static pages (3/15) 
+   Generating static pages (7/15) 
+   Generating static pages (11/15) 
+ ✓ Generating static pages (15/15)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size     First Load JS
+┌ ƒ /                                            159 B          87.3 kB
+├ ○ /_not-found                                  873 B            88 kB
+├ ƒ /api/auth/callback/feishu                    0 B                0 B
+├ ƒ /api/auth/login                              0 B                0 B
+├ ƒ /api/auth/logout                             0 B                0 B
+├ ƒ /api/handover/projects                       0 B                0 B
+├ ƒ /api/handover/projects/[id]                  0 B                0 B
+├ ƒ /api/handover/projects/[id]/archive-doc      0 B                0 B
+├ ƒ /api/handover/projects/[id]/client-meetings  0 B                0 B
+├ ƒ /api/handover/projects/[id]/consultant       0 B                0 B
+├ ƒ /api/handover/projects/[id]/contacts         0 B                0 B
+├ ƒ /api/handover/projects/[id]/csm              0 B                0 B
+├ ƒ /api/handover/projects/[id]/groups           0 B                0 B
+├ ƒ /api/handover/projects/[id]/links            0 B                0 B
+├ ƒ /api/handover/projects/[id]/service-start    0 B                0 B
+├ ƒ /api/handover/reminders                      0 B                0 B
+├ ƒ /api/handover/reminders/c360                 0 B                0 B
+├ ƒ /api/operations/customers                    0 B                0 B
+├ ƒ /api/operations/item                         0 B                0 B
+├ ƒ /api/operations/todo                         0 B                0 B
+├ ƒ /api/operations/tracking                     0 B                0 B
+├ ƒ /api/operations/tracking/settle              0 B                0 B
+├ ƒ /api/version                                 0 B                0 B
+├ ƒ /home                                        159 B          87.3 kB
+├ ƒ /home/handover                               175 B          94.1 kB
+├ ƒ /home/handover/[id]                          4.45 kB        98.4 kB
+├ ƒ /home/handover/new                           2.02 kB        89.1 kB
+├ ƒ /home/leads                                  159 B          87.3 kB
+├ ƒ /home/operations                             2.08 kB          96 kB
+├ ƒ /home/operations/customers                   2 kB           95.9 kB
+├ ƒ /home/operations/customers/[id]              4.94 kB        98.9 kB
+├ ƒ /home/partners                               159 B          87.3 kB
+├ ƒ /home/presales                               159 B          87.3 kB
+├ ƒ /home/roles                                  159 B          87.3 kB
+└ ƒ /login                                       159 B          87.3 kB
++ First Load JS shared by all                    87.1 kB
+  ├ chunks/117-ee0ec6c695629785.js               31.6 kB
+  ├ chunks/fd9d1056-88c8a1669018f964.js          53.6 kB
+  └ other shared chunks (total)                  1.89 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[auto-update 2026-12-08 17:25:04] 更新完成：120cdd2 自检 200
+/home/codem/chaohai_workbench/deploy/deploy-guard.sh: line 64: 作异步备份（deploy/mirror-push.sh: No such file or directory
+[deploy-guard 2026-12-08 19:22:03] 检测到部署落后（远端 71da3d48ff02af88f75334e45560b0f0904b0da7 / 线上 ee4ab749212c7eb871879cf044589c32422ca1fd，落后 2 分钟），尝试自愈
+[auto-update 2026-12-08 19:22:03] 上一次更新仍在进行，跳过
+[deploy-guard 2026-12-08 19:22:03] 【潮海顾问工作台】部署异常：远端 main 为 71da3d4，线上仍为 ee4ab74（自愈失败）。请检查服务器 .deploy.log；注意：服务器本地还有 1 个已提交未推送的 commit（远端落后于本地）

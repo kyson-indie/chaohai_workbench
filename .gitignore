@@ -42,3 +42,8 @@ next-env.d.ts
 /.deploy.lock
 /.next-server.log
 /.next-server.pid
+
+# 缓存层运行时快照库（data/holidays.json 是配置，需要入库）
+/data/cache.db
+/data/cache.db-shm
+/data/cache.db-wal

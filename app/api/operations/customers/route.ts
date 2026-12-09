@@ -1,16 +1,25 @@
 import { NextResponse } from "next/server";
+import { cacheGlobalRevision, startCacheScheduler, triggerOpenConsistencyCheck } from "@/lib/cache-layer";
 import { customerDetail, customerList } from "@/lib/operations";
 import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-/** GET /api/operations/customers — 客户列表（客户首页主档） */
-export async function GET() {
+/** GET /api/operations/customers — 客户列表（客户首页主档，从缓存层快照读）。
+ * ?rev=N：前端 resume 重读时带上上次拿到的缓存层 revision，数据未变化返回轻量 { unchanged: true }。 */
+export async function GET(request: Request) {
+  startCacheScheduler();
+  triggerOpenConsistencyCheck();
   const user = getSessionUser();
   if (!user) return NextResponse.json({ error: "未登录" }, { status: 401 });
   try {
     const customers = await customerList(user.id);
-    return NextResponse.json({ customers });
+    const revision = cacheGlobalRevision();
+    const clientRev = Number(new URL(request.url).searchParams.get("rev") ?? "0");
+    if (clientRev > 0 && clientRev === revision) {
+      return NextResponse.json({ unchanged: true, revision });
+    }
+    return NextResponse.json({ customers, revision });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "读取客户列表失败";
     return NextResponse.json({ error: msg }, { status: 500 });

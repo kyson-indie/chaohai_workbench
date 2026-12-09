@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useResumeRefresh } from "@/lib/use-resume-refresh";
 
 interface TrackingItem {
   domain: string;
@@ -166,6 +167,9 @@ export default function CustomerDetailPage() {
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "读取失败"));
   }, [recordId, reloadFlag]);
+
+  // 页面 resume（切回标签页/手机切回应用/浏览器后退恢复）触发一次重新读取，保证实时
+  useResumeRefresh(() => setReloadFlag((f) => f + 1));
 
   const tabItems = useMemo(() => data?.domains[tab] ?? [], [data, tab]);
 

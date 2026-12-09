@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useResumeRefresh } from "@/lib/use-resume-refresh";
 
 interface CustomerCard {
   recordId: string;
@@ -30,15 +31,23 @@ export default function OperationsCustomersPage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [csmFilter, setCsmFilter] = useState("");
+  // 上次拿到的缓存层 revision 号：resume 重读时带上，数据未变化服务端返回轻量响应
+  const revRef = useRef(0);
 
-  useEffect(() => {
-    fetch("/api/operations/customers")
+  /** 读取数据（打开与每次 resume 都调用；走缓存层快照，毫秒级返回） */
+  const load = useCallback(() => {
+    fetch(`/api/operations/customers?rev=${revRef.current}`)
       .then(async (res) => {
         // 容错：网关超时吐 HTML 错误页时 res.json() 会抛解析异常，转成可读提示
         const text = await res.text();
-        let json: { customers?: CustomerCard[]; error?: string };
+        let json: { customers?: CustomerCard[]; revision?: number; unchanged?: boolean; error?: string };
         try {
-          json = JSON.parse(text) as { customers?: CustomerCard[]; error?: string };
+          json = JSON.parse(text) as {
+            customers?: CustomerCard[];
+            revision?: number;
+            unchanged?: boolean;
+            error?: string;
+          };
         } catch {
           throw new Error(
             res.status === 504 || !res.ok
@@ -46,11 +55,20 @@ export default function OperationsCustomersPage() {
               : "响应格式异常，请刷新重试"
           );
         }
-        if (!res.ok || !json.customers) throw new Error(json.error ?? "读取失败");
+        if (!res.ok) throw new Error(json.error ?? "读取失败");
+        if (json.unchanged) return; // 数据没变，保留当前页面
+        if (!json.customers) throw new Error("读取失败");
+        revRef.current = json.revision ?? revRef.current;
         setCustomers(json.customers);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "读取失败"));
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+  // 页面 resume（切回标签页/手机切回应用/浏览器后退恢复）触发一次重新读取，保证实时
+  useResumeRefresh(load);
 
   const csmOptions = useMemo(() => {
     const set = new Set<string>();

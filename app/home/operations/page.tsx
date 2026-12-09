@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useResumeRefresh } from "@/lib/use-resume-refresh";
 
 interface TrackingItem {
   domain: string;
@@ -36,15 +37,18 @@ export default function OperationsTodoPage() {
   const [data, setData] = useState<TodoResp | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "overdue" | "today" | "unscheduled">("all");
+  // 上次拿到的缓存层 revision 号：resume 重读时带上，数据未变化服务端返回轻量响应
+  const revRef = useRef(0);
 
-  useEffect(() => {
-    fetch("/api/operations/todo")
+  /** 读取数据（打开与每次 resume 都调用；走缓存层快照，毫秒级返回） */
+  const load = useCallback(() => {
+    fetch(`/api/operations/todo?rev=${revRef.current}`)
       .then(async (res) => {
         // 容错：网关超时会吐 HTML 错误页，res.json() 解析会抛「The string did not match…」
         const text = await res.text();
-        let json: TodoResp & { error?: string };
+        let json: TodoResp & { revision?: number; unchanged?: boolean; error?: string };
         try {
-          json = JSON.parse(text) as TodoResp & { error?: string };
+          json = JSON.parse(text) as TodoResp & { revision?: number; unchanged?: boolean; error?: string };
         } catch {
           throw new Error(
             res.status === 504 || !res.ok
@@ -53,10 +57,18 @@ export default function OperationsTodoPage() {
           );
         }
         if (!res.ok) throw new Error(json.error ?? "读取失败");
+        if (json.unchanged) return; // 数据没变，保留当前页面
+        revRef.current = json.revision ?? revRef.current;
         setData(json);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "读取失败"));
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+  // 页面 resume（切回标签页/手机切回应用/浏览器后退恢复）触发一次重新读取，保证实时
+  useResumeRefresh(load);
 
   if (error) {
     return (

@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { allowedCustomerIds, refreshTableSoon, snapshotRecords } from "./cache-layer";
 import {
   BaseRecord,
   cellDate,
@@ -7,7 +8,6 @@ import {
   createRecord,
   dateToTimestamp,
   getUserAccessToken,
-  listAllRecords,
   updateRecord,
 } from "./base";
 
@@ -129,148 +129,19 @@ function parseTracking(domain: DomainKey, rec: BaseRecord): TrackingItem {
   };
 }
 
-/** 拉某域跟进表全部条目（只拉页面所需字段 + 60 秒短缓存，见 cachedListAll） */
-/** 各域跟进表的真实字段清单（2026-12-07 与飞书 field-list 逐一核对；字段必须每表精确匹配，
- * 否则 field_names 参数会报 1254045 FieldNameNotFound——曾因给售前表带 CSM、给目标表带「状态」触发：
- * 目标表状态字段实为「进度状态」，售前表无 CSM） */
-const DOMAIN_FIELDS: Record<DomainKey, string[]> = {
-  target: ["计划*", "预计完成*", "成果*", "客户简称", "服务目标*", "负责人-计算", "进度状态", "CSM"],
-  risk: ["计划*", "预计完成*", "成果*", "客户", "风险", "负责人-计算", "状态", "CSM"],
-  opportunity: ["计划*", "预计完成*", "成果*", "客户", "机会", "负责人-计算", "状态", "CSM"],
-  presales: ["计划", "预计完成", "成果", "客户简称", "售前信息", "负责人-计算", "状态"], // 无 CSM 字段
-};
+// 各域字段名的精确清单校验保留在 scripts/check-operations.mjs（快照为全字段拉取，读路径无需再限定列）。
 
-async function loadDomainTrackings(token: string, userId: number, domain: DomainKey): Promise<TrackingItem[]> {
-  const cfg = TRACKING_CONFIG[domain];
-  // automaticFields：拉记录级 last_modified_time（跟进卡片展示「最新修改时间」用）
-  const records = await cachedListAll(token, userId, APP_TOKEN, cfg.tableId, DOMAIN_FIELDS[domain], {
-    automaticFields: true,
-  });
+async function loadDomainTrackings(domain: DomainKey): Promise<TrackingItem[]> {
+  // 缓存层快照为全字段拉取（含记录级 last_modified_time，跟进卡片展示「最新修改时间」用）
+  const records = await snapshotRecords(TRACKING_CONFIG[domain].tableId);
   return records.map((r) => parseTracking(domain, r));
 }
 
-// ---------- 服务端缓存（首屏提速的核心支柱） ----------
-// 分层设计（2026-12-07 u17 提速方案）：
-// 1. TTL 10 分钟 + stale-while-revalidate：有旧值立即返回（秒开），后台刷新；
-// 2. 进程内每 60 秒后台预热（warmupCache）：用最近登录用户的 token 预拉五张表，
-//    用户进入页面时缓存必然是热的——首屏也是秒开；
-// 3. 写操作后主动失效对应表缓存，落表结果立即可见；
-// 4. 权限口径不变：缓存 key 含 userId，预热只服务于该 token 的用户（单机小团队场景）。
+// 服务端缓存已升级为缓存层（L2 进程内存 60 秒 + L1 持久快照库 + 差异化轮询/写后刷新/打开校验），
+// 实现见 lib/cache-layer.ts；本文件读数据统一走 snapshotRecords，写后走 refreshTableSoon。
 
-const CACHE_TTL_MS = 10 * 60 * 1000;
-
-interface CacheEntry {
-  at: number;
-  records: BaseRecord[];
-  /** 后台刷新中标记：旧值已返回给用户，刷新完成前不再重复触发 */
-  refreshing?: boolean;
-}
-
-// 全局单例（与 getDb 同款防 dev 模式重复实例化）
-const globalForCache = globalThis as unknown as { __workbenchOpsCache?: Map<string, CacheEntry> };
-const cache: Map<string, CacheEntry> = globalForCache.__workbenchOpsCache ?? new Map();
-globalForCache.__workbenchOpsCache = cache;
-
-function cacheKey(userId: number, tableId: string, fields: string[]): string {
-  return `${userId}|${tableId}|${fields.slice().sort().join(",")}`;
-}
-
-/** 带缓版的 listAllRecords（stale-while-revalidate）：
- * - 命中（哪怕已过 TTL）→ 立即返回旧值（页面秒开），同时后台静默刷新；
- * - 未命中 → 同步拉取。
- * 注意：缓存 key 依赖 userId（数据按用户权限拉取，不能跨用户共享）。 */
-async function cachedListAll(
-  token: string,
-  userId: number,
-  appToken: string,
-  tableId: string,
-  fields: string[],
-  opts?: { automaticFields?: boolean }
-): Promise<BaseRecord[]> {
-  const key = cacheKey(userId, tableId, fields);
-  const hit = cache.get(key);
-
-  if (hit) {
-    const fresh = Date.now() - hit.at < CACHE_TTL_MS;
-    if (fresh) return hit.records;
-    // 旧值先行：立即返回，后台刷新（不阻塞用户）
-    if (!hit.refreshing) {
-      hit.refreshing = true;
-      void listAllRecords(token, appToken, tableId, fields, opts)
-        .then((records) => {
-          cache.set(key, { at: Date.now(), records });
-        })
-        .catch(() => {
-          // 刷新失败保留旧值，下次访问再试
-          if (hit) hit.refreshing = false;
-        });
-    }
-    return hit.records;
-  }
-
-  const records = await listAllRecords(token, appToken, tableId, fields, opts);
-  cache.set(key, { at: Date.now(), records });
-  return records;
-}
-
-/** 写操作后失效某表缓存（新建/完成跟进后调用，保证落表结果立即可见） */
-function invalidateTable(userId: number, tableId: string): void {
-  for (const key of Array.from(cache.keys())) {
-    if (key.startsWith(`${userId}|${tableId}|`)) cache.delete(key);
-  }
-}
-
-// ---------- 后台预热：进程内每 60 秒把五张表缓存拉热 ----------
-// 用「最近登录且 token 未过期」的用户身份预热；用户进页面时缓存必然新鲜，
-// 彻底消掉「每个 TTL 窗口的第一次访问要直打飞书 API」的冷启动延迟。
-// 失败（无可用 token / 网络）静默跳过，下一轮再试，不影响任何请求路径。
-
-const globalForWarmup = globalThis as unknown as { __workbenchOpsWarmup?: NodeJS.Timeout };
-
-/** 启动后台预热定时器（幂等：进程内只挂一次） */
-export function startCacheWarmup(): void {
-  if (globalForWarmup.__workbenchOpsWarmup) return;
-
-  let warmupRunning = false;
-    const warmup = async () => {
-      if (warmupRunning) return; // 互斥：上一轮未完成不叠加（防请求风暴）
-      warmupRunning = true;
-      try {
-      const db = getDb();
-        // 最近登录用户（不过滤 expires_at：getUserAccessToken 会自动用 refresh_token 续期，
-        // 此前过滤「未过期」导致 token 临期时段预热静默停止、缓存冷掉、用户待办又回到 20 秒冷查）
-      const row = db
-      .prepare(`SELECT user_id FROM feishu_user_tokens ORDER BY updated_at DESC LIMIT 1`)
-      .get() as { user_id: number } | undefined;
-if (!row) return;
-      const userId = row.user_id;
-      const token = await getUserAccessToken(userId);
-
-          const domains: DomainKey[] = ["target", "risk", "opportunity", "presales"];
-        // 预热范围 = 待办四表 + 客户主档两份 + 三张事项表（详情页新增依赖，2026-12-08 补入）
-        await Promise.all([
-        ...domains.map((d) =>
-        cachedListAll(token, userId, APP_TOKEN, TRACKING_CONFIG[d].tableId, DOMAIN_FIELDS[d])
-      ),
-    cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS),
-      // 客户列表的 9 列版本一并预热
-    cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS.slice(0, 9)),
-      // 三张事项表（customerDetail 按 record_id 关联所需）
-      cachedListAll(token, userId, APP_TOKEN, "tblqjNEl6dHg6G6L", ["服务目标*", "目标说明", "预计完成*", "状态", "服务单*"]),
-      cachedListAll(token, userId, APP_TOKEN, "tblGiCEnaHmOCcPb", ["风险类型*", "根因*", "预计完成", "状态", "服务单", "风险等级"]),
-      cachedListAll(token, userId, APP_TOKEN, "tbl77PmAW0IrYxkr", ["机会类型", "机会说明", "预计完成", "状态", "服务单", "机会等级"]),
-    ]);
-  } catch {
-      // 静默失败：无可用 token/网络问题，下一轮再试
-    } finally {
-      warmupRunning = false;
-    }
-  };
-
-  globalForWarmup.__workbenchOpsWarmup = setInterval(() => void warmup(), 60 * 1000);
-  // 启动后立即先跑一轮，服务重启后也能尽快热起来
-  void warmup();
-}
+// 后台预热已由 lib/cache-layer.ts 的差异化轮询调度（startCacheScheduler）取代：
+// 白天 20 分钟 / 夜间 2 小时 / 法定休息日 12 小时，启动即全量构建一次。
 
 /** ARR金额区间 lookup 的选项 ID → 显示名映射（实测 2026-12-07）。
 * lookup（type 19）的单元格返回选项 ID 数组（如 ["optpQN1rdh"]），需查表转成可读名。 */
@@ -300,11 +171,10 @@ export async function myTodoList(userId: number): Promise<{
   overdue: number;
   unscheduled: number;
 }> {
-  const token = await getUserAccessToken(userId);
   const me = currentUserName(userId);
   const domains: DomainKey[] = ["target", "risk", "opportunity", "presales"];
   const all = (
-    await Promise.all(domains.map((d) => loadDomainTrackings(token, userId, d)))
+    await Promise.all(domains.map((d) => loadDomainTrackings(d)))
   ).flat();
 
   const mine = all.filter((t) => t.ownerName === me && !t.status);
@@ -324,18 +194,13 @@ export async function myTodoList(userId: number): Promise<{
   };
 }
 
-/** 客户主档页面所需字段（列表 + 详情共用一次读取，只拉用到的列） */
-const CUSTOMER_FIELDS = [
-  "客户全称", "客户", "CSM", "实施", "ARR金额区间", "整体状态", "最新跟进", "一客一档", "更新日期",
-  "所属行业", "场景标签", "服务开始日期", "服务结束日期", "订单用户数", "启用账号数", "WAU%",
-  "上线状态", "推广状态", "高层感知灯", "关注人",
-];
+// 客户主档字段名的精确清单校验保留在 scripts/check-operations.mjs（快照为全字段拉取，无需再限定列）
 
 /** 客户列表：读客户主档表（限定字段，只拉列表所需的列） */
 export async function customerList(userId: number): Promise<CustomerCard[]> {
-  const token = await getUserAccessToken(userId);
-  const listFields = CUSTOMER_FIELDS.slice(0, 9); // 列表页只用到前 9 列
-  const records = await cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", listFields);
+  // 快照为全字段，按需解析展示列；按人可见范围在应用层过滤（cache_permissions 表）
+  const allowed = allowedCustomerIds(userId);
+  const records = await snapshotRecords("tbl0bpk1ADhzOr2m");
   return records
     .map((r) => {
       const f = r.fields;
@@ -353,7 +218,7 @@ export async function customerList(userId: number): Promise<CustomerCard[]> {
       };
       return card;
     })
-    .filter((c) => c.customerName)
+    .filter((c) => c.customerName && (allowed === null || allowed.has(c.recordId)))
     .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
   }
 
@@ -373,9 +238,11 @@ export async function customerDetail(userId: number, customerRecordId: string): 
   extraFields: { label: string; value: string | null }[];
   items: Record<string, DomainItemGroup[]>;
 } | null> {
-  const token = await getUserAccessToken(userId);
-  // 详情页需要主档全部展示字段（限定字段拉取 + 短缓存）
-  const records = await cachedListAll(token, userId, APP_TOKEN, "tbl0bpk1ADhzOr2m", CUSTOMER_FIELDS);
+  // 按人可见范围：白名单外的客户直接视为不存在（cache_permissions 表）
+  const allowed = allowedCustomerIds(userId);
+  if (allowed !== null && !allowed.has(customerRecordId)) return null;
+  // 快照为全字段（含详情页全部展示字段）
+  const records = await snapshotRecords("tbl0bpk1ADhzOr2m");
   const rec = records.find((r) => r.record_id === customerRecordId);
   if (!rec) return null;
 
@@ -421,17 +288,11 @@ export async function customerDetail(userId: number, customerRecordId: string): 
   };
   const domainList: DomainKey[] = ["target", "risk", "opportunity", "presales"];
     const all = (
-  await Promise.all(domainList.map((d) => loadDomainTrackings(token, userId, d)))
+  await Promise.all(domainList.map((d) => loadDomainTrackings(d)))
   ).flat();
     const shortName = customer.customerShort ?? customer.customerName;
 
-  // 三张事项表的字段清单（按服务单 record_id 关联客户；注意各表状态字段名不同——
-  // 1.1目标表状态列叫「状态」，「进度状态」是 1.2跟进表的列名，写错表会报 1254045，2026-12-08 实测）
-  const ITEM_READ_FIELDS: Record<string, string[]> = {
-target: ["服务目标*", "目标说明", "预计完成*", "状态", "服务单*"],
-    risk: ["风险类型*", "根因*", "预计完成", "状态", "服务单", "风险等级"],
-  opportunity: ["机会类型", "机会说明", "预计完成", "状态", "服务单", "机会等级"],
-  };
+  // 三张事项表直接读全字段快照；各表字段名差异由下方 itemTables 映射处理
     const itemTables: Record<string, { tableId: string; serviceField: string; typeField: string; descField: string; statusField: string; dueField: string; levelField?: string }> = {
       target: { tableId: "tblqjNEl6dHg6G6L", serviceField: "服务单*", typeField: "服务目标*", descField: "目标说明", statusField: "状态", dueField: "预计完成*" },
     risk: { tableId: "tblGiCEnaHmOCcPb", serviceField: "服务单", typeField: "风险类型*", descField: "根因*", statusField: "状态", dueField: "预计完成", levelField: "风险等级" },
@@ -441,7 +302,7 @@ target: ["服务目标*", "目标说明", "预计完成*", "状态", "服务单*
   // 域内事项（按服务单 record_id 过滤）+ 该事项下的跟进
   const items: Record<string, DomainItemGroup[]> = {};
   for (const [dom, tbl] of Object.entries(itemTables)) {
-    const itemRecords = await cachedListAll(token, userId, APP_TOKEN, tbl.tableId, ITEM_READ_FIELDS[dom]);
+    const itemRecords = await snapshotRecords(tbl.tableId);
     const groups: DomainItemGroup[] = [];
     for (const r of itemRecords) {
       const f = r.fields;
@@ -521,8 +382,8 @@ export async function createTracking(params: {
   if (params.note) fields["计划说明"] = params.note;
 
   const recordId = await createRecord(token, APP_TOKEN, cfg.tableId, fields);
-  // 落表后失效该表缓存，让待办/详情立即看到新记录
-  invalidateTable(params.userId, cfg.tableId);
+  // 写后 3 秒防抖刷新该表快照（也给 lookup 公式留计算时间），待办/详情立即可见
+  refreshTableSoon(cfg.tableId);
   return recordId;
 }
 
@@ -548,8 +409,8 @@ export async function updateTracking(params: {
   if (params.result !== undefined) fields[cfg.resultField] = params.result;
 
   await updateRecord(token, APP_TOKEN, cfg.tableId, params.recordId, fields);
-  // 落表后失效该表缓存，让待办/详情立即看到修改与新的修改时间
-  invalidateTable(params.userId, cfg.tableId);
+  // 写后 3 秒防抖刷新该表快照，待办/详情立即看到修改与新的修改时间
+  refreshTableSoon(cfg.tableId);
 }
 
 /** 完成跟进：写成果并把状态置「完成」；或改为暂挂/取消（状态说明必填） */
@@ -572,8 +433,8 @@ export async function settleTracking(params: {
   if (params.statusNote) fields["状态说明"] = params.statusNote;
 
   await updateRecord(token, APP_TOKEN, cfg.tableId, params.recordId, fields);
-  // 落表后失效该表缓存，让待办/详情立即看到状态变化
-  invalidateTable(params.userId, cfg.tableId);
+  // 写后 3 秒防抖刷新该表快照，待办/详情立即看到状态变化
+  refreshTableSoon(cfg.tableId);
 }
 
 // ---------- 事项（目标/风险/机会）创建：写回 1.1目标 / 2.1风险 / 3.1机会 表 ----------
@@ -652,7 +513,8 @@ export async function createItem(params: {
   }
 
   const itemRecordId = await createRecord(token, APP_TOKEN, cfg.tableId, fields);
-  invalidateTable(params.userId, cfg.tableId);
+  // 事项表写后刷新快照（客户详情页按服务单 record_id 关联依赖该表数据）
+  refreshTableSoon(cfg.tableId);
 
   // 可选同时创建首条跟进（走已有 createTracking，注意 domain 命名一致）
   let trackingRecordId: string | undefined;
