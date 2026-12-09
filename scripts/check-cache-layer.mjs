@@ -143,6 +143,41 @@ if (withHttp) {
   const eventJson = await eventResp.json().catch(() => null);
   check("事件回调 challenge 握手返回 200", eventResp.status === 200, `HTTP ${eventResp.status}`);
   check("challenge 原样回显", Boolean(eventJson) && eventJson.challenge === challenge);
+
+  // 事件回调安全分支：伪造密文与错误 Token 均应返回 200 且被忽略（不触发任何刷新）
+  const fakeEncrypt = Buffer.from(`smoke-fake-${Date.now()}`).toString("base64");
+  const encResp = await fetch("http://localhost:3100/api/feishu/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ encrypt: fakeEncrypt }),
+  });
+  const encJson = await encResp.json().catch(() => null);
+  check(
+    "伪造加密事件被 200 忽略",
+    encResp.status === 200 && Boolean(encJson) && encJson.ok === true,
+    `HTTP ${encResp.status}`
+  );
+
+  const forgedResp = await fetch("http://localhost:3100/api/feishu/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      schema: "2.0",
+      header: {
+        event_id: `smoke-forged-${Date.now()}`,
+        event_type: "drive.file.edit_v1",
+        token: "smoke-wrong-token",
+        app_id: "cli_smoke_wrong",
+      },
+      event: { file_token: "bascnSmokeFakeToken" },
+    }),
+  });
+  const forgedJson = await forgedResp.json().catch(() => null);
+  check(
+    "错误 Token 的业务事件被 200 忽略",
+    forgedResp.status === 200 && Boolean(forgedJson) && forgedJson.ok === true,
+    `HTTP ${forgedResp.status}`
+  );
 }
 
 if (failures.length > 0) {

@@ -165,6 +165,8 @@ export async function getTenantAccessToken(): Promise<string> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ app_id: appId, app_secret: appSecret }),
     cache: "no-store",
+    // 10 秒超时：该函数被缓存层调度 tick 等待，无超时会让飞书接口挂起时阻塞轮询兜底
+    signal: AbortSignal.timeout(10_000),
   });
   const tokenJson = (await tokenResp.json()) as {
     code?: number;

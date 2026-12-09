@@ -74,6 +74,16 @@ function markEventSeen(eventId: string): boolean {
   return true;
 }
 
+// ---------- 常数时间比较（Verification Token 等秘密字段，防时序侧信道） ----------
+
+/** 长度不同直接不等（不泄露长度差之外的时序信息），等长时用 crypto.timingSafeEqual */
+function secretEquals(actual: string | undefined, expected: string): boolean {
+  const a = Buffer.from(actual ?? "", "utf-8");
+  const b = Buffer.from(expected, "utf-8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 // ---------- 解密（飞书官方事件加密算法：AES-256-CBC，key 为 Encrypt Key 的 SHA256） ----------
 
 function decryptEventPayload(encrypt: string, encryptKey: string): string {
@@ -121,7 +131,7 @@ export async function processFeishuEvent(raw: string): Promise<{ status: number;
     // 3. challenge 握手（url_validation）：Token 已配置且不匹配则 403；匹配或未配置时原样回显
     if (payload.type === "url_validation") {
       const expected = process.env.FEISHU_EVENT_VERIFICATION_TOKEN ?? "";
-      if (expected && payload.token !== expected) {
+      if (expected && !secretEquals(payload.token, expected)) {
         return { status: 403, body: { error: "Verification Token 不匹配" } };
       }
       return { status: 200, body: { challenge: payload.challenge ?? "" } };
@@ -136,7 +146,7 @@ export async function processFeishuEvent(raw: string): Promise<{ status: number;
       console.warn("[feishu-events] 未配置 FEISHU_EVENT_VERIFICATION_TOKEN，拒绝处理业务事件");
       return { status: 200, body: { ok: true } };
     }
-    if (header.app_id !== expectedAppId || header.token !== expectedToken) {
+    if (!secretEquals(header.app_id, expectedAppId) || !secretEquals(header.token, expectedToken)) {
       console.warn(
         `[feishu-events] 事件身份校验不通过（app_id/token 不匹配），忽略：event_type=${header.event_type ?? "?"}`
       );
