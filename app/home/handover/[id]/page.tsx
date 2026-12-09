@@ -71,26 +71,26 @@ export default async function HandoverDetailPage({ params }: { params: { id: str
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-3 py-6 md:px-8">
       <div className="flex items-center gap-3">
-        <Link href="/home/handover" className="text-sm text-[#3370ff] hover:underline">
+        <Link href="/home/handover" className="text-sm text-[#3370ff] hover:underline dark:text-[#5c8bff]">
           ← 返回项目池
         </Link>
       </div>
       <div>
-        <h1 className="text-xl font-bold text-gray-900">{project.company_name}</h1>
-        <p className="mt-1 text-xs text-gray-400">
+        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{project.company_name}</h1>
+        <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
           创建于 {formatLocalTime(project.created_at) ?? project.created_at}（本地时区）
         </p>
       </div>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
-        <h2 className="text-base font-semibold text-gray-900">项目基础信息</h2>
+      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">项目基础信息</h2>
         <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           {BASIC_FIELDS.map(({ key, label }) => {
             const value = (project as unknown as Record<string, unknown>)[key];
             return (
               <div key={key} className="flex gap-2">
-                <dt className="w-24 shrink-0 text-gray-500">{label}</dt>
-                <dd className="text-gray-800">{value === null || value === undefined || value === "" ? "—" : String(value)}</dd>
+                <dt className="w-24 shrink-0 text-gray-500 dark:text-gray-400">{label}</dt>
+                <dd className="text-gray-800 dark:text-gray-200">{value === null || value === undefined || value === "" ? "—" : String(value)}</dd>
               </div>
             );
           })}
@@ -113,15 +113,15 @@ export default async function HandoverDetailPage({ params }: { params: { id: str
       />
       <MeetingsSection projectId={project.id} meetings={dbMeetings} />
 
-      <section className="rounded-xl border border-gray-200 bg-white p-5">
-        <h2 className="text-base font-semibold text-gray-900">操作留痕</h2>
-        <ul className="mt-4 space-y-2 text-xs text-gray-600">
+      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">操作留痕</h2>
+        <ul className="mt-4 space-y-2 text-xs text-gray-600 dark:text-gray-400">
           {listActions(id).map((a) => (
-            <li key={a.id} className="rounded-lg bg-gray-50 px-3 py-2">
-              <span className="text-gray-800">{formatLocalTime(a.created_at) ?? a.created_at}</span> ·{" "}
+            <li key={a.id} className="rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-800">
+              <span className="text-gray-800 dark:text-gray-200">{formatLocalTime(a.created_at) ?? a.created_at}</span> ·{" "}
               {ACTION_LABELS[a.action_type] ?? a.action_type} · {a.operator_name}
               {a.old_value || a.new_value ? (
-                <span className="text-gray-500">
+                <span className="text-gray-500 dark:text-gray-400">
                   {" "}
                   {a.old_value ? `${a.old_value} → ` : ""}
                   {a.new_value ?? ""}
