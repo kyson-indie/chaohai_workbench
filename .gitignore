@@ -47,3 +47,10 @@ next-env.d.ts
 /data/cache.db
 /data/cache.db-shm
 /data/cache.db-wal
+
+# 运行时日志与杂项（本地磁盘保留，不入库）
+/.deploy-guard.log
+/.mirror-push-state
+/.mirror-push.log
+/.regression.log
+/9
