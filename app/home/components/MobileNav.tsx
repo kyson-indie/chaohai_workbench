@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MENU_ITEMS } from "../menu";
 import UserInfo from "./UserInfo";
-import ThemeToggle from "./ThemeToggle";
+// 暗夜模式按钮暂时隐藏（2026-12-09）：实现代码保留，恢复时取消注释即可
+// import ThemeToggle from "./ThemeToggle";
 import ReminderBell from "./ReminderBell";
 import type { UserRow } from "@/lib/db";
 
@@ -97,7 +98,7 @@ export default function MobileNav({ user }: { user: UserRow }) {
 
             {/* 抽屉内主题切换/提醒快捷区（复用顶栏组件） */}
             <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-4 pt-3 dark:border-gray-700">
-              <ThemeToggle />
+              {/* 暂时隐藏暗夜模式按钮，恢复时取消注释：<ThemeToggle /> */}
               <ReminderBell />
             </div>
             <div className="mt-auto">

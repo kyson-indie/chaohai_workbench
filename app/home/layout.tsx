@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/session";
 import SideMenu from "./components/SideMenu";
 import ReminderBell from "./components/ReminderBell";
-import ThemeToggle from "./components/ThemeToggle";
+// 暗夜模式按钮暂时隐藏（2026-12-09，Jun 需求）：实现代码保留，恢复时取消下面 import 与使用处注释即可
+// import ThemeToggle from "./components/ThemeToggle";
 import MobileNav from "./components/MobileNav";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ const user = await getSessionUser();
           <MobileNav user={user} />
         <div className="min-w-0 flex-1 overflow-y-auto">
             <div className="sticky top-0 z-10 flex h-12 items-center justify-end gap-2 border-b border-gray-200 bg-white/90 px-3 backdrop-blur md:px-6 dark:border-gray-700 dark:bg-gray-800/90">
-        <ThemeToggle />
+        {/* 暂时隐藏暗夜模式按钮，恢复时取消注释：<ThemeToggle /> */}
       <ReminderBell />
     </div>
   {children}
