@@ -128,8 +128,10 @@ export async function processFeishuEvent(raw: string): Promise<{ status: number;
       }
     }
 
-    // 3. challenge 握手（url_validation）：Token 已配置且不匹配则 403；匹配或未配置时原样回显
-    if (payload.type === "url_validation") {
+    // 3. challenge 握手：官方校验请求的 type 固定为 url_verification（2026-12-09 实测后台
+    //    报「Challenge code 没有返回」即此前误写成 url_validation）；兼容保留旧拼法。
+    //    Token 已配置且不匹配则 403；匹配或未配置时原样回显 challenge
+    if (payload.type === "url_verification" || payload.type === "url_validation") {
       const expected = process.env.FEISHU_EVENT_VERIFICATION_TOKEN ?? "";
       if (expected && !secretEquals(payload.token, expected)) {
         return { status: 403, body: { error: "Verification Token 不匹配" } };

@@ -127,15 +127,15 @@ if (withHttp) {
     }
   }
 
-  // 事件回调 challenge 握手：POST url_validation 握手体（token 取服务器环境变量
-  // FEISHU_EVENT_VERIFICATION_TOKEN，未配置时路由按设计仍回显 challenge），断言 200 且原样回显
+  // 事件回调 challenge 握手：POST 官方校验握手体（type 固定为 url_verification），
+  // token 取服务器环境变量 FEISHU_EVENT_VERIFICATION_TOKEN，未配置时路由按设计仍回显 challenge，断言 200 且原样回显
   const challenge = `smoke-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   const eventToken = process.env.FEISHU_EVENT_VERIFICATION_TOKEN ?? "";
   const eventResp = await fetch("http://localhost:3100/api/feishu/events", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      type: "url_validation",
+      type: "url_verification",
       challenge,
       ...(eventToken ? { token: eventToken } : {}),
     }),
