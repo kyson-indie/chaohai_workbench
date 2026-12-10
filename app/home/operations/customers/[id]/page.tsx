@@ -188,8 +188,8 @@ export default function CustomerDetailPage() {
     return (
       <div className="mx-auto max-w-4xl px-8 py-6">
         <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">{error}</div>
-        <Link href="/home/operations/customers" className="mt-3 inline-block text-sm text-[#3370ff] hover:underline dark:text-[#5c8bff]">
-          ← 返回客户列表
+        <Link href="/home/operations" className="mt-3 inline-block text-sm text-[#3370ff] hover:underline dark:text-[#5c8bff]">
+          ← 返回运营页
         </Link>
       </div>
     );
@@ -365,8 +365,8 @@ export default function CustomerDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-3 py-6 md:px-8">
-      <Link href="/home/operations/customers" className="text-sm text-[#3370ff] hover:underline dark:text-[#5c8bff]">
-        ← 返回客户列表
+      <Link href="/home/operations" className="text-sm text-[#3370ff] hover:underline dark:text-[#5c8bff]">
+        ← 返回运营页
       </Link>
 
       <div>

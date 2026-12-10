@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useResumeRefresh } from "@/lib/use-resume-refresh";
 import CustomerListSection from "./customer-list-section";
@@ -475,13 +474,7 @@ export default function OperationsTodoPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">
-          新建跟进、更完整的编辑请在客户详情页操作：
-          <Link href="/home/operations/customers" className="text-[#3370ff] hover:underline dark:text-[#5c8bff]">
-            进入客户列表 →
-          </Link>
-        </p>
-      </section>
+        </section>
 
       <div className="my-8 border-t border-gray-100 dark:border-gray-800" />
 
