@@ -177,9 +177,6 @@ optzm0T2r9: "否",
 optvDTZBJU: "原厂",
 };
 
-/** 主档表里展示用的跨 Base lookup 字段（解析链见 resolveLookupFields） */
-const LOOKUP_TEXT_FIELDS = ["产品订阅版本", "是否超售", "团队", "客户所有人", "所有人公司", "ARR金额区间"] as const;
-
 /** 选项 ID → 显示名（ARR金额区间专用；未知 ID 原样显示以便排查）。
 * 兼容两种形状：选项 ID 数组 ["optpQN1rdh"]（lookup 主形状）与直接文本（部分行） */
 function arrRangeText(value: unknown, optionNames: Record<string, string>): string | null {
@@ -226,11 +223,6 @@ function optionTagsText(value: unknown, optionNames: Record<string, string>): st
     })
     .filter((v): v is string => !!v);
   return items.length ? items.join("、") : null;
-}
-
-/** 值是否仍是未解析的选项 ID（opt 开头 8~10 位随机串） */
-function isRawOptionId(text: string | null): boolean {
-  return text !== null && /^opt[A-Za-z0-9]{6,12}$/.test(text);
 }
 
 // ---------- 续约提醒（合同 3 个月内到期；展示态，不写入多维表格） ----------
