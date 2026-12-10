@@ -135,7 +135,7 @@ export async function listAllRecords(
   appToken: string,
   tableId: string,
   fieldNames?: string[],
-  opts?: { automaticFields?: boolean }
+  opts?: { automaticFields?: boolean; displayFormulaRef?: boolean }
 ): Promise<BaseRecord[]> {
   const records: BaseRecord[] = [];
   let pageToken: string | undefined;
@@ -146,6 +146,9 @@ export async function listAllRecords(
       query.field_names = JSON.stringify(fieldNames);
     }
     if (opts?.automaticFields !== false) query.automatic_fields = "true";
+    // 官方参数：公式/查找引用按「被引用字段」的格式返回——lookup 单选/多选会直接返回选项名，
+    // 而不是选项 ID 数组（缺陷 7205230247 二轮：跨 Base lookup 的选项 ID 在本表字段配置里拿不到）
+    if (opts?.displayFormulaRef) query.display_formula_ref = "true";
     const data = await baseRequest<ListResp>(
       token,
       "GET",
@@ -156,6 +159,37 @@ export async function listAllRecords(
     pageToken = data.page_token;
   } while (pageToken);
   return records;
+}
+
+/** 字段配置（仅取选项映射所需的最小结构；property.options 为单选/多选的选项列表） */
+export interface TableFieldMeta {
+  field_name?: string;
+  property?: { options?: { id?: string; name?: string }[] };
+}
+
+/** 拉取一张表的字段配置（分页 page_size=100）。
+ * 用途：单选/多选及它们的 lookup 返回的是选项 ID（如 optU2SH5Mi），
+ * 需按字段配置里的 options（id → name）在服务端解析成选项名。 */
+export async function listAllFields(
+  token: string,
+  appToken: string,
+  tableId: string
+): Promise<TableFieldMeta[]> {
+  const fields: TableFieldMeta[] = [];
+  let pageToken: string | undefined;
+  do {
+    const query: Record<string, string> = { page_size: "100" };
+    if (pageToken) query.page_token = pageToken;
+    const data = await baseRequest<{ items?: TableFieldMeta[]; page_token?: string }>(
+      token,
+      "GET",
+      `/open-apis/bitable/v1/apps/${appToken}/tables/${tableId}/fields`,
+      query
+    );
+    fields.push(...(data.items ?? []));
+    pageToken = data.page_token;
+  } while (pageToken);
+  return fields;
 }
 
 /** 新增一条记录（fields 为「字段名 → 单元格值」映射，值按官方 CellValue 规范） */

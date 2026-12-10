@@ -8,11 +8,12 @@ import {
   cellNumber,
   cellNumberText,
   cellPersonNames,
-  cellTags,
   cellText,
   createRecord,
   dateToTimestamp,
   getUserAccessToken,
+  listAllFields,
+  listAllRecords,
   percentText,
   updateRecord,
 } from "./base";
@@ -150,7 +151,9 @@ async function loadDomainTrackings(domain: DomainKey): Promise<TrackingItem[]> {
 // 白天 20 分钟 / 夜间 2 小时 / 法定休息日 12 小时，启动即全量构建一次。
 
 /** ARR金额区间 lookup 的选项 ID → 显示名映射（实测 2026-12-07）。
-* lookup（type 19）的单元格返回选项 ID 数组（如 ["optpQN1rdh"]），需查表转成可读名。 */
+* lookup（type 19）的单元格返回选项 ID 数组（如 ["optpQN1rdh"]），需查表转成可读名。
+* 2026-12-10 缺陷 7205230247 二轮修复：该硬编码表仅作字段配置拉取失败时的兜底，
+* 首选服务端按表格字段配置动态解析（见 tableOptionNames）。 */
 const ARR_OPTION_NAMES: Record<string, string> = {
 opt46n6LlR: "30w+ | A",
 optpQN1rdh: ">10w | A",
@@ -158,15 +161,108 @@ opthfb9hjU: "10w-30w | B",
 optNQdPWbR: "<10w | C",
 };
 
-/** 选项 ID 数组 → 可读名（ARR金额区间专用；未知 ID 原样显示以便排查）。
+/** 跨 Base lookup 选项 ID → 名称兜底映射（2026-12-10 实测验证）。
+  * 产品订阅版本/是否超售/团队/客户所有人/所有人公司/ARR金额区间 是跨 Base lookup：
+  * 选项定义在《潮海-HT联合客户》Base 的源表里，工作台用户身份无该 Base 权限（91403），
+* 无法动态拉取；此表按「线上页面 opt ID + 官方 v3 接口解析名」成对核实后固化在服务端。
+  * 首选解析顺序见 resolveLookupFields：display_formula_ref 动态解析 → 字段配置映射 → 本表兜底。 */
+  const LOOKUP_OPTION_FALLBACK: Record<string, string> = {
+optU2SH5Mi: "项目-商业版",
+optzm0T2r9: "否",
+  optQt38Qeu: "HT",
+optvDTZBJU: "原厂",
+};
+
+/** 主档表里展示用的跨 Base lookup 字段（解析链见 resolveLookupFields） */
+const LOOKUP_TEXT_FIELDS = ["产品订阅版本", "是否超售", "团队", "客户所有人", "所有人公司", "ARR金额区间"] as const;
+
+/** 选项 ID → 显示名（ARR金额区间专用；未知 ID 原样显示以便排查）。
 * 兼容两种形状：选项 ID 数组 ["optpQN1rdh"]（lookup 主形状）与直接文本（部分行） */
-function arrRangeText(value: unknown): string | null {
-  if (typeof value === "string") return value || null;
-  if (!Array.isArray(value) || value.length === 0) return null;
+function arrRangeText(value: unknown, optionNames: Record<string, string>): string | null {
+if (typeof value === "string") return value || null;
+if (!Array.isArray(value) || value.length === 0) return null;
 const names = value
-  .map((v) => (typeof v === "string" ? ARR_OPTION_NAMES[v] ?? v : null))
+.map((v) => (typeof v === "string" ? optionNames[v] ?? ARR_OPTION_NAMES[v] ?? v : null))
   .filter((v): v is string => v !== null);
-return names.length ? names.join("、") : null;
+  return names.length ? names.join("、") : null;
+  }
+
+  // ---------- 服务端选项 ID 解析（缺陷 7205230247 二轮：产品订阅版本/是否超售/团队/所有人公司等显示 optXXX） ----------
+  // 主档表的单选/多选及其 lookup 字段返回的是选项 ID 数组（lib/base-shapes.ts 快照 string[]），
+    // 展示前必须在服务端解析成选项名，计算逻辑固化在此，不下放前端。
+      // 三层解析（先到先用）：
+    // 1. display_formula_ref=true 重新拉取：lookup 按「被引用字段」格式返回，单选/多选直接给选项名（最新鲜）；
+  // 2. 本 Base 字段配置的选项映射（tableOptionNames，覆盖本表真实单选/多选）；
+  // 3. LOOKUP_OPTION_FALLBACK / ARR_OPTION_NAMES 静态兜底（跨 Base 源表无权限动态拉取）。
+
+/** 选项名映射缓存：tableId → { 加载时间, optId → 选项名 }。选项配置极少变化，10 分钟 TTL */
+const OPTION_NAME_CACHE = new Map<string, { at: number; names: Record<string, string> }>();
+const OPTION_CACHE_TTL_MS = 10 * 60 * 1000;
+
+/** 拉取一张表全部单选/多选字段的选项 ID → 选项名映射（带 10 分钟缓存，含静态兜底合并） */
+  async function tableOptionNames(userId: number, tableId: string): Promise<Record<string, string>> {
+  const hit = OPTION_NAME_CACHE.get(tableId);
+  if (hit && Date.now() - hit.at < OPTION_CACHE_TTL_MS) return hit.names;
+    const token = await getUserAccessToken(userId);
+      const fields = await listAllFields(token, APP_TOKEN, tableId);
+      const names: Record<string, string> = { ...LOOKUP_OPTION_FALLBACK };
+    for (const f of fields) {
+    for (const opt of f.property?.options ?? []) {
+  if (opt.id && opt.name) names[opt.id] = opt.name;
+}
+  }
+  OPTION_NAME_CACHE.set(tableId, { at: Date.now(), names });
+  return names;
+}
+
+/** 单选/多选（含 lookup 的选项 ID 数组）→ 选项名文本。
+ * 兼容：选项 ID 数组 ["optXXX"]（映射成名称）、选项文本数组（原样）、字符串、null。 */
+function optionTagsText(value: unknown, optionNames: Record<string, string>): string | null {
+  if (typeof value === "string") return value || null;
+  if (!Array.isArray(value) || value.length === 0) return cellText(value);
+  const items = value
+    .map((v) => {
+      if (typeof v === "string") return optionNames[v] ?? v; // 选项 ID → 名称；已是文本则原样
+      return cellText(v);
+    })
+    .filter((v): v is string => !!v);
+  return items.length ? items.join("、") : null;
+}
+
+/** 值是否仍是未解析的选项 ID（opt 开头 8~10 位随机串） */
+function isRawOptionId(text: string | null): boolean {
+  return text !== null && /^opt[A-Za-z0-9]{6,12}$/.test(text);
+}
+
+/** display_formula_ref 拉取结果缓存：record_id → 字段 → 已解析文本（60 秒） */
+const LOOKUP_TEXT_CACHE = new Map<string, { at: number; values: Map<string, Record<string, string | null>> }>();
+const LOOKUP_TEXT_TTL_MS = 60 * 1000;
+
+/** 用官方 display_formula_ref=true 参数重新拉主档表的 lookup 字段：
+ * 查找引用会按被引用字段的格式返回，单选/多选 lookup 直接得到选项名。
+ * 解析失败（参数未生效仍是 opt ID）的值返回 null，由调用方走兜底链。 */
+async function lookupTextByRecord(
+  userId: number
+): Promise<Map<string, Record<string, string | null>>> {
+  const hit = LOOKUP_TEXT_CACHE.get(APP_TOKEN);
+  if (hit && Date.now() - hit.at < LOOKUP_TEXT_TTL_MS) return hit.values;
+  const token = await getUserAccessToken(userId);
+  const records = await listAllRecords(token, APP_TOKEN, "tbl0bpk1ADhzOr2m", [...LOOKUP_TEXT_FIELDS], {
+    displayFormulaRef: true,
+    automaticFields: false,
+  });
+  const values = new Map<string, Record<string, string | null>>();
+  for (const r of records) {
+    const row: Record<string, string | null> = {};
+    for (const name of LOOKUP_TEXT_FIELDS) {
+      const text = optionTagsText(r.fields[name], {});
+      // 仍形如选项 ID 说明参数未生效/未解析，置 null 交给兜底链
+      row[name] = isRawOptionId(text) ? null : text;
+    }
+    values.set(r.record_id, row);
+  }
+  LOOKUP_TEXT_CACHE.set(APP_TOKEN, { at: Date.now(), values });
+  return values;
 }
 
 // ---------- 续约提醒（合同 3 个月内到期；展示态，不写入多维表格） ----------
@@ -318,17 +414,24 @@ export async function myTodoList(userId: number): Promise<{
 export async function customerList(userId: number): Promise<CustomerCard[]> {
   // 快照为全字段，按需解析展示列；按人可见范围在应用层过滤（cache_permissions 表）
   const allowed = allowedCustomerIds(userId);
-  const records = await snapshotRecords("tbl0bpk1ADhzOr2m");
-  return records
-    .map((r) => {
-      const f = r.fields;
-      const card: CustomerCard = {
+  const [records, optionNames, lookupText] = await Promise.all([
+  snapshotRecords("tbl0bpk1ADhzOr2m"),
+    tableOptionNames(userId, "tbl0bpk1ADhzOr2m"),
+      lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>()),
+      ]);
+        return records
+        .map((r) => {
+        const f = r.fields;
+        const card: CustomerCard = {
         recordId: r.record_id,
         customerName: cellText(f["客户全称"]) ?? "",
-        customerShort: cellText(f["客户"]),
-        csmName: cellText(f["CSM"]),
-        consultantName: cellText(f["实施"]),
-        arrRange: arrRangeText(f["ARR金额区间"]),
+                  customerShort: cellText(f["客户"]),
+                  csmName: cellText(f["CSM"]),
+                  consultantName: cellText(f["实施"]),
+                          // 三层解析：display_formula_ref 动态名 → 字段配置/静态兜底映射
+                          arrRange:
+                            lookupText.get(r.record_id)?.["ARR金额区间"] ??
+                            arrRangeText(f["ARR金额区间"], optionNames),
         overallStatus: cellText(f["整体状态"]),
         lastFollowDays: cellText(f["最新跟进"]),
         archiveDocUrl: cellText(f["一客一档"]),
@@ -359,19 +462,27 @@ export async function customerDetail(userId: number, customerRecordId: string): 
   // 按人可见范围：白名单外的客户直接视为不存在（cache_permissions 表）
   const allowed = allowedCustomerIds(userId);
   if (allowed !== null && !allowed.has(customerRecordId)) return null;
-  // 快照为全字段（含详情页全部展示字段）
-  const records = await snapshotRecords("tbl0bpk1ADhzOr2m");
+  // 快照为全字段（含详情页全部展示字段）；同时拉主档选项映射与 display_formula_ref 动态解析
+  const [records, optionNames, lookupText] = await Promise.all([
+    snapshotRecords("tbl0bpk1ADhzOr2m"),
+    tableOptionNames(userId, "tbl0bpk1ADhzOr2m"),
+    lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>()),
+  ]);
   const rec = records.find((r) => r.record_id === customerRecordId);
   if (!rec) return null;
 
   const f = rec.fields;
+  // 跨 Base lookup 字段三层解析：display_formula_ref 动态名 → 字段配置/静态兜底映射
+  const lookupRow = lookupText.get(rec.record_id) ?? {};
+  const lookupValue = (name: string, raw: unknown): string | null =>
+    lookupRow[name] ?? optionTagsText(raw, optionNames);
   const customer: CustomerCard = {
     recordId: rec.record_id,
     customerName: cellText(f["客户全称"]) ?? "",
     customerShort: cellText(f["客户"]),
     csmName: cellText(f["CSM"]),
     consultantName: cellText(f["实施"]),
-    arrRange: arrRangeText(f["ARR金额区间"]), // 选项 ID 数组 → 可读名（缺陷 7205230247：此前用 cellText 显示成 optXXX 乱码）
+    arrRange: lookupValue("ARR金额区间", f["ARR金额区间"]), // 选项 ID 数组 → 可读名（缺陷 7205230247）
     overallStatus: cellText(f["整体状态"]),
     lastFollowDays: cellText(f["最新跟进"]),
     archiveDocUrl: cellText(f["一客一档"]),
@@ -397,10 +508,10 @@ export async function customerDetail(userId: number, customerRecordId: string): 
   const followDays = cellNumber(f["最新跟进"]);
   const extraFields: { label: string; value: string | null }[] = [
     { label: "所属行业", value: cellText(f["所属行业"]) },
-    { label: "场景标签", value: cellTags(f["场景标签"]) },
-    { label: "行业标签", value: cellTags(f["行业标签"]) },
+    { label: "场景标签", value: optionTagsText(f["场景标签"], optionNames) },
+    { label: "行业标签", value: optionTagsText(f["行业标签"], optionNames) },
     { label: "核心业务", value: cellText(f["核心业务"]) },
-    { label: "产品订阅版本", value: cellTags(f["产品订阅版本"]) },
+    { label: "产品订阅版本", value: lookupValue("产品订阅版本", f["产品订阅版本"]) },
     { label: "服务开始日期", value: cellDateText(f["服务开始日期"]) },
     { label: "服务结束日期", value: cellDateText(f["服务结束日期"]) },
     { label: "订单用户数", value: cellNumberText(f["订单用户数"]) },
@@ -417,17 +528,17 @@ export async function customerDetail(userId: number, customerRecordId: string): 
     { label: "上线状态", value: cellText(f["上线状态"]) },
     { label: "推广状态", value: cellText(f["推广状态"]) },
     { label: "活跃度", value: cellText(f["活跃度"]) },
-    { label: "是否超售", value: cellTags(f["是否超售"]) },
+    { label: "是否超售", value: lookupValue("是否超售", f["是否超售"]) },
     { label: "高层感知灯", value: cellText(f["高层感知灯"]) },
-    { label: "高层感知", value: cellTags(f["高层感知"]) },
+    { label: "高层感知", value: optionTagsText(f["高层感知"], optionNames) },
     { label: "高层感知备注", value: cellText(f["高层感知备注"]) },
     { label: "关注人", value: cellPersonNames(f["关注人"]) },
-    { label: "团队", value: cellTags(f["团队"]) },
-    { label: "客户所有人", value: cellTags(f["客户所有人"]) },
+    { label: "团队", value: lookupValue("团队", f["团队"]) },
+    { label: "客户所有人", value: lookupValue("客户所有人", f["客户所有人"]) },
     { label: "原厂销售", value: cellPersonNames(f["原厂销售"]) },
     { label: "原厂BP", value: cellPersonNames(f["原厂BP"]) },
     { label: "渠道BP", value: cellPersonNames(f["渠道BP"]) },
-    { label: "所有人公司", value: cellTags(f["所有人公司"]) },
+    { label: "所有人公司", value: lookupValue("所有人公司", f["所有人公司"]) },
     { label: "MTL状态", value: cellText(f["MTL状态"]) },
     { label: "备注", value: cellText(f["备注"]) },
   ];
