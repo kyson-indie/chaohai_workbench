@@ -3,11 +3,17 @@ import { allowedCustomerIds, refreshTableSoon, snapshotRecords } from "./cache-l
 import {
   BaseRecord,
   cellDate,
+  cellDateText,
   cellLinkIds,
+  cellNumber,
+  cellNumberText,
+  cellPersonNames,
+  cellTags,
   cellText,
   createRecord,
   dateToTimestamp,
   getUserAccessToken,
+  percentText,
   updateRecord,
 } from "./base";
 
@@ -152,9 +158,11 @@ opthfb9hjU: "10w-30w | B",
 optNQdPWbR: "<10w | C",
 };
 
-/** 选项 ID 数组 → 可读名（ARR金额区间专用；未知 ID 原样显示以便排查） */
+/** 选项 ID 数组 → 可读名（ARR金额区间专用；未知 ID 原样显示以便排查）。
+* 兼容两种形状：选项 ID 数组 ["optpQN1rdh"]（lookup 主形状）与直接文本（部分行） */
 function arrRangeText(value: unknown): string | null {
-if (!Array.isArray(value) || value.length === 0) return null;
+  if (typeof value === "string") return value || null;
+  if (!Array.isArray(value) || value.length === 0) return null;
 const names = value
   .map((v) => (typeof v === "string" ? ARR_OPTION_NAMES[v] ?? v : null))
   .filter((v): v is string => v !== null);
@@ -363,26 +371,65 @@ export async function customerDetail(userId: number, customerRecordId: string): 
     customerShort: cellText(f["客户"]),
     csmName: cellText(f["CSM"]),
     consultantName: cellText(f["实施"]),
-    arrRange: cellText(f["ARR金额区间"]),
+    arrRange: arrRangeText(f["ARR金额区间"]), // 选项 ID 数组 → 可读名（缺陷 7205230247：此前用 cellText 显示成 optXXX 乱码）
     overallStatus: cellText(f["整体状态"]),
     lastFollowDays: cellText(f["最新跟进"]),
     archiveDocUrl: cellText(f["一客一档"]),
     updatedAt: cellDate(f["更新日期"]),
   };
 
-  // 主档补充字段（详情页展示用，字段名与表格一致）
-  const extraFields = [
+  // 主档补充字段（详情页展示用，字段名与表格一致）。
+  // 取值按 lib/base-shapes.ts 实测形状分派：日期/数字 lookup 是 [值] 数组、人员是 [{id,name}]、
+    // 多选是选项文本数组——统一交给 cell* 助手解析，杜绝「显示空白/乱码/内部 ID」（缺陷 7205230247）。
+    // 计算字段在服务端固化算法（不在前端拼公式）：
+    // - 账号启用率 = 启用账号数 / 订单用户数（表格 lookup 原值是裸比值文本）；
+    // - 最新跟进（天）= 表格公式数字 → 补「天前」单位。
+    const orderedUsers = cellNumber(f["订单用户数"]);
+    const activeUsers = cellNumber(f["启用账号数"]);
+    const activationRate =
+    orderedUsers && orderedUsers > 0 && activeUsers !== null
+    ? percentText(activeUsers / orderedUsers)
+    : (() => {
+    // 订单/启用数据缺失时回落 lookup 原值（裸比值文本，如 "0.97"）
+  const raw = Number.parseFloat(cellText(f["账号启用率"]) ?? "");
+          return Number.isFinite(raw) && raw > 0 ? percentText(raw) : null;
+        })();
+  const followDays = cellNumber(f["最新跟进"]);
+  const extraFields: { label: string; value: string | null }[] = [
     { label: "所属行业", value: cellText(f["所属行业"]) },
-    { label: "场景标签", value: cellText(f["场景标签"]) },
-    { label: "服务开始日期", value: cellText(f["服务开始日期"]) },
-    { label: "服务结束日期", value: cellText(f["服务结束日期"]) },
-    { label: "订单用户数", value: cellText(f["订单用户数"]) },
-    { label: "启用账号数", value: cellText(f["启用账号数"]) },
-    { label: "WAU%", value: cellText(f["WAU%"]) },
+    { label: "场景标签", value: cellTags(f["场景标签"]) },
+    { label: "行业标签", value: cellTags(f["行业标签"]) },
+    { label: "核心业务", value: cellText(f["核心业务"]) },
+    { label: "产品订阅版本", value: cellTags(f["产品订阅版本"]) },
+    { label: "服务开始日期", value: cellDateText(f["服务开始日期"]) },
+    { label: "服务结束日期", value: cellDateText(f["服务结束日期"]) },
+    { label: "订单用户数", value: cellNumberText(f["订单用户数"]) },
+    { label: "启用账号数", value: cellNumberText(f["启用账号数"]) },
+    { label: "账号启用率", value: activationRate },
+    { label: "套件WAU", value: cellNumberText(f["套件WAU"]) },
+    { label: "飞书项目WAU", value: cellNumberText(f["飞书项目WAU"]) },
+    { label: "WAU%", value: (() => {
+      const n = cellNumber(f["WAU%"]);
+      return n === null ? cellText(f["WAU%"]) : percentText(n);
+    })() },
+    { label: "ARR金额", value: cellNumberText(f["ARR"]) },
+    { label: "最新跟进", value: followDays === null ? null : `${followDays} 天前` },
     { label: "上线状态", value: cellText(f["上线状态"]) },
     { label: "推广状态", value: cellText(f["推广状态"]) },
-    { label: "高层感知", value: cellText(f["高层感知灯"]) },
-    { label: "关注人", value: cellText(f["关注人"]) },
+    { label: "活跃度", value: cellText(f["活跃度"]) },
+    { label: "是否超售", value: cellTags(f["是否超售"]) },
+    { label: "高层感知灯", value: cellText(f["高层感知灯"]) },
+    { label: "高层感知", value: cellTags(f["高层感知"]) },
+    { label: "高层感知备注", value: cellText(f["高层感知备注"]) },
+    { label: "关注人", value: cellPersonNames(f["关注人"]) },
+    { label: "团队", value: cellTags(f["团队"]) },
+    { label: "客户所有人", value: cellTags(f["客户所有人"]) },
+    { label: "原厂销售", value: cellPersonNames(f["原厂销售"]) },
+    { label: "原厂BP", value: cellPersonNames(f["原厂BP"]) },
+    { label: "渠道BP", value: cellPersonNames(f["渠道BP"]) },
+    { label: "所有人公司", value: cellTags(f["所有人公司"]) },
+    { label: "MTL状态", value: cellText(f["MTL状态"]) },
+    { label: "备注", value: cellText(f["备注"]) },
   ];
 
   // 四域数据（2026-12-08 重构：按 record_id 精确关联，不再依赖 lookup 文本）。

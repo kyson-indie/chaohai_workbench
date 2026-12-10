@@ -246,6 +246,81 @@ export function cellPersonName(value: unknown): string | null {
   return cellText(first?.name);
 }
 
+// ---------- 通用展示取值（缺陷 7205230247：详情页日期/数字/人员/多选字段显示不全或乱码） ----------
+// 依据 lib/base-shapes.ts 实测快照：lookup 日期/数字字段返回 [毫秒时间戳] 或 [数字] 数组、
+// 人员字段返回 [{id,name}]、单选 lookup 返回选项 ID 数组、多选返回选项文本数组。
+
+/** Date → 本地时区 YYYY-MM-DD（避免 toISOString 的时区偏移） */
+function ymdLocal(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** 数字单元格（裸数字或 lookup 的 [数字] 数组）→ 数字；空/非数字返回 null */
+export function cellNumber(value: unknown): number | null {
+  if (typeof value === "number") return value;
+  if (Array.isArray(value)) {
+    for (const v of value) if (typeof v === "number") return v;
+  }
+  return null;
+}
+
+/** 数字单元格 → 千分位文本（如 162,000）；空返回 null */
+export function cellNumberText(value: unknown): string | null {
+  const n = cellNumber(value);
+  return n === null ? null : n.toLocaleString("en-US");
+}
+
+/** 百分比数字 → 可读文本：0~1 视为比率（0.97 → 97%），大于 1 视为已是百分数（66 → 66%） */
+export function percentText(n: number): string {
+  if (n > 0 && n <= 1) return `${Math.round(n * 100)}%`;
+  return `${n}%`;
+}
+
+/** 日期单元格 → 本地时区 YYYY-MM-DD 文本。
+ * 兼容三种实测形状：裸毫秒时间戳 / [毫秒时间戳] 数组 / 文本 "2026/04/01"（富文本自动展平） */
+export function cellDateText(value: unknown): string | null {
+  const ms = cellNumber(value);
+  if (ms !== null) {
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? null : ymdLocal(d);
+  }
+  const text = cellText(value);
+  if (!text) return null;
+  const m = text.match(/^(\d{4})[/\-年.](\d{1,2})[/\-月.](\d{1,2})日?$/);
+  if (!m) return null;
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Number.isNaN(dt.getTime()) ? null : ymdLocal(dt);
+}
+
+/** 人员单元格 → 全部姓名「、」连接。
+ * 兼容：[{id,name}] 数组（人员列）、{users:[{name}]}（人员 lookup）、文本（兜底） */
+export function cellPersonNames(value: unknown): string | null {
+  const collect = (v: unknown): string[] => {
+    if (Array.isArray(v)) return v.flatMap(collect);
+    if (typeof v === "string") return v ? [v] : [];
+    if (v && typeof v === "object") {
+      const users = (v as { users?: unknown }).users;
+      if (Array.isArray(users)) return users.flatMap(collect);
+      const n = (v as { name?: unknown }).name ?? (v as { en_name?: unknown }).en_name;
+      if (typeof n === "string" && n) return [n];
+      const t = (v as { text?: unknown }).text;
+      if (typeof t === "string" && t) return [t];
+    }
+    return [];
+  };
+  const names = collect(value);
+  return names.length ? names.join("、") : null;
+}
+
+/** 单选/多选单元格（选项文本数组，如 ["企服","软件研发"]）→「、」连接 */
+export function cellTags(value: unknown): string | null {
+  if (typeof value === "string") return value || null;
+  if (!Array.isArray(value)) return cellText(value);
+  const items = value.map((v) => cellText(v)).filter((v): v is string => !!v);
+  return items.length ? items.join("、") : null;
+}
+
 /** 关联单元格 → 关联的 record_id 列表。
  * 兼容实测到的全部返回形状（2026-12-08 逐形状实测）：
  * - 数组包对象 [{record_ids:[...], table_id, text}]（博瑞迪机会的服务单即此形状——数组里每个元素是含 record_ids 的对象）
