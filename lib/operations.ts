@@ -161,21 +161,124 @@ const names = value
 return names.length ? names.join("、") : null;
 }
 
+// ---------- 续约提醒（合同 3 个月内到期；展示态，不写入多维表格） ----------
+
+/** 1.1目标「服务目标*」里的续约选项值（与 ITEM_CONFIG.target.typeOptions 对应） */
+const RENEWAL_TARGET_TYPE = "跟进续约";
+
+/** 续约提醒条目：客户合同（服务结束日期）距今不足 3 个月（含已到期）时生成，
+ * 仅在「我的待办」列表展示；用户处理后写入多维表格，提醒随之消失 */
+export interface RenewalReminder {
+  /** 客户首页 record_id（处理时作为服务单关联写 1.1目标） */
+  customerRecordId: string;
+  customerName: string; // 客户全称
+  customerShort: string | null; // 客户（简称）
+  csmName: string | null; // 归属提醒的 CSM
+  /** 合同（服务）到期日 YYYY-MM-DD */
+  expiryDate: string;
+  /** 距到期天数：正数=还有 N 天；0=今天到期；负数=已到期 N 天 */
+  daysLeft: number;
+}
+
+/** Date → 本地时区 YYYY-MM-DD（避免 toISOString 的时区偏移） */
+function ymdLocal(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** YYYY-MM-DD 加 N 个月（月末日期溢出时取目标月最后一天，如 12/31 + 2 个月 → 2/28） */
+function addMonthsYmd(ymd: string, months: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const target = new Date(y, m - 1 + months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(d, lastDay));
+  return ymdLocal(target);
+}
+
+/** 解析「服务结束日期」单元格 → YYYY-MM-DD；空/格式不符返回 null。
+ * 实测（2026-12-10 全字段与字段限定读取均一致）：日期列返回 [毫秒时间戳] 数组，
+ * 兼容裸数字与文本 "2027/03/31" 两种历史形状。 */
+function parseExpiryDate(value: unknown): string | null {
+  if (typeof value === "number") return ymdLocal(new Date(value));
+  if (Array.isArray(value) && typeof value[0] === "number") return ymdLocal(new Date(value[0]));
+  const text = cellText(value);
+  if (!text) return null;
+  const m = text.match(/^(\d{4})[\/\-年.](\d{1,2})[\/\-月.](\d{1,2})日?$/);
+  if (!m) return null;
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Number.isNaN(dt.getTime()) ? null : ymdLocal(dt);
+}
+
 /**
- * 「我的待办」：四域合并、负责人=我、状态为空（未完成）。
+ * 计算续约提醒条目（需求：客户合同到期日期在 3 个月以内时提醒顾问跟进续约）：
+ * - 口径：客户主档「服务结束日期」距今天不足 3 个月（含已到期，已到期更紧迫）；
+ * - 归属：客户 CSM（与四域跟进「负责人-计算」回落 CSM 的口径一致）；
+ * - 去重（需求规则 4）：客户已存在「跟进续约」服务目标（1.1目标，按「服务单*」关联）
+ *   时不生成提醒——待办列表由多维表格中的真实数据承接；
+ * - 展示态（需求规则 2）：仅从缓存层快照计算，不写任何表。
+ */
+export async function renewalReminders(userId: number): Promise<RenewalReminder[]> {
+  const me = currentUserName(userId);
+  const allowed = allowedCustomerIds(userId);
+  const [customers, targets] = await Promise.all([
+    snapshotRecords("tbl0bpk1ADhzOr2m"), // 客户主档
+    snapshotRecords("tblqjNEl6dHg6G6L"), // 1.1目标（服务目标* / 服务单*）
+  ]);
+
+  // 已有续约目标的客户 record_id 集合（1.1目标 的 服务目标*=跟进续约，按服务单*关联客户）
+  const renewedCustomerIds = new Set<string>();
+  for (const r of targets) {
+    if (cellText(r.fields["服务目标*"]) === RENEWAL_TARGET_TYPE) {
+      for (const id of cellLinkIds(r.fields["服务单*"])) renewedCustomerIds.add(id);
+    }
+  }
+
+  const today = ymdLocal(new Date());
+  const limit = addMonthsYmd(today, 3);
+  const out: RenewalReminder[] = [];
+  for (const r of customers) {
+    const f = r.fields;
+    if (allowed !== null && !allowed.has(r.record_id)) continue; // 按人可见范围
+    const csm = cellText(f["CSM"]);
+    if (!me || csm !== me) continue; // 提醒只给该客户的 CSM
+    const expiry = parseExpiryDate(f["服务结束日期"]);
+    if (!expiry || expiry > limit) continue; // 无到期日，或超过 3 个月才到期
+    if (renewedCustomerIds.has(r.record_id)) continue; // 已有续约目标 → 不重复提醒
+    const daysLeft = Math.round(
+      (new Date(`${expiry}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000
+    );
+    out.push({
+      customerRecordId: r.record_id,
+      customerName: cellText(f["客户全称"]) ?? "",
+      customerShort: cellText(f["客户"]),
+      csmName: csm,
+      expiryDate: expiry,
+      daysLeft,
+    });
+  }
+  // 到期越近排越前（已到期优先）
+  out.sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+  return out;
+}
+
+/**
+ * 「我的待办」：四域合并、负责人=我、状态为空（未完成）＋ 续约提醒条目。
  * 负责人口径与表格「负责人-计算」公式一致：负责人空则回落 CSM。
  */
 export async function myTodoList(userId: number): Promise<{
   items: TrackingItem[];
+  /** 续约提醒条目（合同 3 个月内到期；展示态，不写入多维表格） */
+  renewals: RenewalReminder[];
   todayDue: number;
   overdue: number;
   unscheduled: number;
 }> {
   const me = currentUserName(userId);
   const domains: DomainKey[] = ["target", "risk", "opportunity", "presales"];
-  const all = (
-    await Promise.all(domains.map((d) => loadDomainTrackings(d)))
-  ).flat();
+  const [all, renewals] = await Promise.all([
+    Promise.all(domains.map((d) => loadDomainTrackings(d))).then((list) => list.flat()),
+    renewalReminders(userId),
+  ]);
 
   const mine = all.filter((t) => t.ownerName === me && !t.status);
   // 按预计完成升序：无日期（未排期）排最后
@@ -188,6 +291,7 @@ export async function myTodoList(userId: number): Promise<{
   const today = new Date().toISOString().slice(0, 10);
   return {
     items: mine,
+    renewals,
     todayDue: mine.filter((t) => t.dueDate?.slice(0, 10) === today).length,
     overdue: mine.filter((t) => t.dueDate && t.dueDate.slice(0, 10) < today).length,
     unscheduled: mine.filter((t) => !t.dueDate).length,

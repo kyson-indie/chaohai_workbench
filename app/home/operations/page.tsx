@@ -16,8 +16,19 @@ interface TrackingItem {
   customerName: string | null;
 }
 
+/** 续约提醒条目（合同 3 个月内到期；展示态，处理时才写入多维表格） */
+interface RenewalReminder {
+  customerRecordId: string;
+  customerName: string;
+  customerShort: string | null;
+  csmName: string | null;
+  expiryDate: string;
+  daysLeft: number;
+}
+
 interface TodoResp {
   items: TrackingItem[];
+  renewals: RenewalReminder[];
   todayDue: number;
   overdue: number;
   unscheduled: number;
@@ -140,11 +151,113 @@ function TodoActionPanel({
   );
 }
 
+/** 续约提醒的填写面板（需求规则 3）：提交即在多维表格 1.1目标 创建
+ * 「跟进续约」服务目标（可同时带首条跟进）；写入成功后提醒条目消失，
+ * 待办列表由表格中的真实数据承接（规则 4 的同一条链路） */
+function RenewalActionPanel({
+  item,
+  onDone,
+}: {
+  item: RenewalReminder;
+  onDone: (msg: string) => void;
+}) {
+  const [description, setDescription] = useState(`客户合同 ${item.expiryDate} 到期，推进续约`);
+  const [dueDate, setDueDate] = useState(item.expiryDate);
+  const [plan, setPlan] = useState("");
+  const [planDue, setPlanDue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const inputCls =
+    "h-8 w-full rounded-lg border border-gray-200 px-2 text-sm outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
+  const labelCls = "mb-1 block text-xs text-gray-500 dark:text-gray-400";
+  const btnCls =
+    "h-8 rounded-lg bg-[#3370ff] px-3 text-sm text-white transition hover:bg-[#2b5fe3] disabled:opacity-50";
+
+  async function submit() {
+    setBusy(true);
+    setErr(null);
+    try {
+      if (!description.trim()) throw new Error("目标说明不能为空");
+      if (!dueDate) throw new Error("目标预计完成日期不能为空");
+      const body: Record<string, unknown> = {
+        domain: "target",
+        type: "跟进续约",
+        customerRecordId: item.customerRecordId,
+        description,
+        dueDate,
+      };
+      if (plan.trim()) {
+        if (!planDue) throw new Error("填写了首条跟进计划时，需同时选择跟进日期");
+        body.firstTracking = { plan, dueDate: planDue };
+      }
+      const res = await fetch("/api/operations/item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || json.error) throw new Error(json.error ?? "保存失败");
+      onDone("续约目标已写入多维表格，本提醒已消除");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "保存失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="w-full max-w-2xl space-y-3 rounded-lg bg-amber-50/60 px-4 py-3 dark:bg-amber-950/20">
+      <p className="text-xs text-amber-600 dark:text-amber-400">
+        提交后写入《潮海-客户盘点》1.1目标（类型：跟进续约，关联当前客户）；未提交前该提醒仅在待办列表展示，不写表格
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className={labelCls}>目标说明</label>
+          <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>目标预计完成</label>
+          <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputCls} />
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className={labelCls}>首条跟进计划（选填，填写后同时创建跟进）</label>
+          <input
+            value={plan}
+            onChange={(e) => setPlan(e.target.value)}
+            placeholder="如：联系客户确认续约意向"
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>跟进日期（填了计划时必填）</label>
+          <input type="date" value={planDue} onChange={(e) => setPlanDue(e.target.value)} className={inputCls} />
+        </div>
+      </div>
+      {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button disabled={busy} onClick={submit} className={btnCls}>
+          写入续约目标
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 距到期天数的展示文案 */
+function renewalDaysText(daysLeft: number): string {
+  if (daysLeft < 0) return `（已到期 ${-daysLeft} 天）`;
+  if (daysLeft === 0) return "（今天到期）";
+  return `（还有 ${daysLeft} 天）`;
+}
+
 /** 运营首页：我的待办（上）+ 全部客户列表（下），待办可直接在列表内填写跟进 / 完成 */
 export default function OperationsTodoPage() {
   const [data, setData] = useState<TodoResp | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "overdue" | "today" | "unscheduled">("all");
+  const [filter, setFilter] = useState<"all" | "overdue" | "today" | "unscheduled" | "renewal">("all");
   // 当前展开内联操作面板的待办（domain-recordId）
   const [openKey, setOpenKey] = useState<string | null>(null);
   // 待办操作成功提示 & 客户列表联动刷新计数
@@ -186,6 +299,8 @@ export default function OperationsTodoPage() {
       setToast(msg);
       load();
       setCustomerRefreshKey((k) => k + 1);
+      // 写入多维表格后快照有 3 秒防抖刷新，稍后再读一次，让新目标/跟进/提醒消失及时呈现
+      setTimeout(load, 5000);
       setTimeout(() => setToast(null), 3000);
     },
     [load]
@@ -212,6 +327,8 @@ export default function OperationsTodoPage() {
     if (filter === "unscheduled") return !t.dueDate;
     return true;
   });
+  // 续约提醒条目：默认跟在「全部」里置顶展示，也可单独筛出
+  const showRenewals = filter === "all" || filter === "renewal";
 
   return (
     <div className="mx-auto max-w-6xl px-8 py-6">
@@ -226,18 +343,19 @@ export default function OperationsTodoPage() {
           )}
         </div>
         <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-          来自《潮海-客户盘点》四张跟进表：负责人是我且未完成的计划，按预计完成排序；点击「处理」可在本页直接填写跟进或标记完成
+          来自《潮海-客户盘点》四张跟进表：负责人是我且未完成的计划，按预计完成排序；合同 3 个月内到期的客户以「续约提醒」条目置顶，点击「处理」可在本页直接填写跟进或标记完成
         </p>
 
         <div className="mb-4 flex flex-wrap gap-2">
           {(
             [
-              ["all", `全部 ${data.items.length}`],
+              ["all", `全部 ${data.items.length + data.renewals.length}`],
+              ["renewal", `续约提醒 ${data.renewals.length}`],
               ["overdue", `已超期 ${data.overdue}`],
               ["today", `今日到期 ${data.todayDue}`],
-              ["unscheduled", `无排期 ${data.unscheduled}`],
-            ] as const
-          ).map(([key, label]) => (
+            ["unscheduled", `无排期 ${data.unscheduled}`],
+          ] as const
+            ).map(([key, label]) => (
             <button
               key={key}
               onClick={() => setFilter(key)}
@@ -264,14 +382,61 @@ export default function OperationsTodoPage() {
               </tr>
             </thead>
             <tbody>
-              {items.length === 0 && (
+              {items.length === 0 && !(showRenewals && data.renewals.length > 0) && (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-gray-400 dark:text-gray-500">
                     当前筛选条件下没有待办 🎉
                   </td>
                 </tr>
               )}
-              {items.map((t) => {
+              {showRenewals &&
+                  data.renewals.map((r) => {
+                    const key = `renewal-${r.customerRecordId}`;
+                    return (
+                      <Fragment key={key}>
+                        <tr className="whitespace-nowrap border-b border-gray-50 bg-amber-50/40 transition hover:bg-amber-50/60 dark:border-gray-700 dark:bg-amber-950/20 dark:hover:bg-amber-950/30">
+                          <td className="px-4 py-3 text-gray-800 dark:text-gray-200">{r.customerShort ?? r.customerName}</td>
+                          <td className="px-4 py-3">
+                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">续约提醒</span>
+                          </td>
+                          <td className="max-w-md truncate px-4 py-3 text-gray-700 dark:text-gray-300">
+                            合同 {r.expiryDate} 到期{renewalDaysText(r.daysLeft)}，请跟进续约
+                          </td>
+                          <td className="px-4 py-3">
+                            {r.daysLeft < 0 ? (
+                              <span className="font-medium text-red-600 dark:text-red-400">{r.expiryDate}（已到期）</span>
+                            ) : (
+                              <span
+                                className={
+                                  r.daysLeft <= 30
+                                    ? "font-medium text-amber-600 dark:text-amber-400"
+                                    : "text-gray-700 dark:text-gray-300"
+                                }
+                              >
+                                {r.expiryDate}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              onClick={() => setOpenKey(openKey === key ? null : key)}
+                              className="h-7 rounded-lg bg-[#3370ff] px-3 text-xs text-white transition hover:bg-[#2b5fe3]"
+                            >
+                              {openKey === key ? "收起" : "处理"}
+                            </button>
+                          </td>
+                        </tr>
+                        {openKey === key && (
+                          <tr className="border-b border-gray-50 dark:border-gray-700">
+                            <td colSpan={5} className="px-4 py-3">
+                              <RenewalActionPanel item={r} onDone={handleActionDone} />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                {items.map((t) => {
                 const key = `${t.domain}-${t.recordId}`;
                 return (
                   <Fragment key={key}>
