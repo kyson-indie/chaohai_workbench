@@ -199,20 +199,42 @@ const names = value
 const OPTION_NAME_CACHE = new Map<string, { at: number; names: Record<string, string> }>();
 const OPTION_CACHE_TTL_MS = 10 * 60 * 1000;
 
-/** 拉取一张表全部单选/多选字段的选项 ID → 选项名映射（带 10 分钟缓存，含静态兜底合并） */
-  async function tableOptionNames(userId: number, tableId: string): Promise<Record<string, string>> {
+/** 静态兜底选项映射（跨 Base lookup 实测 + ARR 历史映射合并） */
+  const STATIC_OPTION_NAMES: Record<string, string> = { ...ARR_OPTION_NAMES, ...LOOKUP_OPTION_FALLBACK };
+
+  /** 选项富化调用的时间预算：超时或失败一律降级到静态兜底，绝不阻塞/拖垮客户列表与详情返回。
+    * （缺陷 7205230247 三轮实测：fields 接口在服务端偶发 1254607 反复重试直至 25s×N 超时，
+      *   而列表/详情主数据走缓存层 1ms 即回——富化数据慢时直接用兜底映射展示） */
+      const ENRICH_BUDGET_MS = 5_000;
+
+    function withFallback<T>(p: Promise<T>, fallback: () => T): Promise<T> {
+  return Promise.race([
+p.catch(() => fallback()),
+  new Promise<T>((resolve) => setTimeout(() => resolve(fallback()), ENRICH_BUDGET_MS)),
+  ]);
+  }
+
+/** 拉取一张表全部单选/多选字段的选项 ID → 选项名映射（带 10 分钟缓存，含静态兜底合并）。
+ * 拉取失败时返回静态兜底映射而不是抛错——富化数据缺失不阻断页面。 */
+async function tableOptionNames(userId: number, tableId: string): Promise<Record<string, string>> {
   const hit = OPTION_NAME_CACHE.get(tableId);
   if (hit && Date.now() - hit.at < OPTION_CACHE_TTL_MS) return hit.names;
+  try {
     const token = await getUserAccessToken(userId);
-      const fields = await listAllFields(token, APP_TOKEN, tableId);
-      const names: Record<string, string> = { ...LOOKUP_OPTION_FALLBACK };
+    const fields = await listAllFields(token, APP_TOKEN, tableId);
+    const names: Record<string, string> = { ...STATIC_OPTION_NAMES };
     for (const f of fields) {
-    for (const opt of f.property?.options ?? []) {
-  if (opt.id && opt.name) names[opt.id] = opt.name;
-}
+      for (const opt of f.property?.options ?? []) {
+        if (opt.id && opt.name) names[opt.id] = opt.name;
+      }
+    }
+    OPTION_NAME_CACHE.set(tableId, { at: Date.now(), names });
+    return names;
+  } catch (e) {
+    // 失败不缓存、不抛错：返回静态兜底，本次请求照常渲染
+    console.log("[perf] tableOptionNames 拉取失败，降级静态兜底", e instanceof Error ? e.message : e);
+    return { ...STATIC_OPTION_NAMES };
   }
-  OPTION_NAME_CACHE.set(tableId, { at: Date.now(), names });
-  return names;
 }
 
 /** 单选/多选（含 lookup 的选项 ID 数组）→ 选项名文本。
@@ -423,9 +445,13 @@ export async function customerList(userId: number): Promise<CustomerCard[]> {
         );
       const [records, optionNames, lookupText] = await Promise.all([
         timed("snapshotRecords", snapshotRecords("tbl0bpk1ADhzOr2m")),
-        timed("tableOptionNames", tableOptionNames(userId, "tbl0bpk1ADhzOr2m")),
-        timed("lookupTextByRecord", lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>())),
-            ]);
+        // 富化调用 5 秒预算：慢/失败一律降级静态兜底，绝不拖垮列表返回（缺陷 7205230247 三轮）
+        timed("tableOptionNames", withFallback(tableOptionNames(userId, "tbl0bpk1ADhzOr2m"), () => ({ ...STATIC_OPTION_NAMES }))),
+            timed("lookupTextByRecord", withFallback(
+                lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>()),
+                () => new Map<string, Record<string, string | null>>()
+              )),
+                  ]);
         return records
         .map((r) => {
         const f = r.fields;
@@ -469,11 +495,14 @@ export async function customerDetail(userId: number, customerRecordId: string): 
   // 按人可见范围：白名单外的客户直接视为不存在（cache_permissions 表）
   const allowed = allowedCustomerIds(userId);
   if (allowed !== null && !allowed.has(customerRecordId)) return null;
-  // 快照为全字段（含详情页全部展示字段）；同时拉主档选项映射与 display_formula_ref 动态解析
+  // 快照为全字段（含详情页全部展示字段）；选项富化调用 5 秒预算降级，绝不拖垮详情返回
   const [records, optionNames, lookupText] = await Promise.all([
     snapshotRecords("tbl0bpk1ADhzOr2m"),
-    tableOptionNames(userId, "tbl0bpk1ADhzOr2m"),
-    lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>()),
+    withFallback(tableOptionNames(userId, "tbl0bpk1ADhzOr2m"), () => ({ ...STATIC_OPTION_NAMES })),
+    withFallback(
+      lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>()),
+      () => new Map<string, Record<string, string | null>>()
+    ),
   ]);
   const rec = records.find((r) => r.record_id === customerRecordId);
   if (!rec) return null;
