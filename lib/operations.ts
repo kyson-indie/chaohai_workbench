@@ -280,7 +280,13 @@ export async function myTodoList(userId: number): Promise<{
     renewalReminders(userId),
   ]);
 
-  const mine = all.filter((t) => t.ownerName === me && !t.status);
+  // 归属口径与表格「负责人-计算」公式一致：负责人空则回落 CSM。
+  // 「负责人-计算」是飞书异步计算的 lookup 公式，新写入的记录在公式算完之前为空、
+  // cellText 返回空串，仅按 ownerName 过滤会把这类行静默漏掉（commit 0c25815 同类缺陷）。
+  // CSM 为人员字段、写入即时可读，故公式结果为空时改按 CSM 判断归属。
+  const mine = all.filter(
+    (t) => (t.ownerName === me || (!t.ownerName && t.csmName === me)) && !t.status
+  );
   // 按预计完成升序：无日期（未排期）排最后
   mine.sort((a, b) => {
     if (!a.dueDate) return 1;
