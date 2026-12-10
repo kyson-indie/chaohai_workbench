@@ -1,5 +1,11 @@
 import { getDb } from "./db";
-import { allowedCustomerIds, refreshTableSoon, snapshotRecords } from "./cache-layer";
+import {
+  allowedCustomerIds,
+  cachedLookupTexts,
+  cachedOptionNames,
+  refreshTableSoon,
+  snapshotRecords,
+} from "./cache-layer";
 import {
   BaseRecord,
   cellDate,
@@ -12,8 +18,6 @@ import {
   createRecord,
   dateToTimestamp,
   getUserAccessToken,
-  listAllFields,
-  listAllRecords,
   percentText,
   updateRecord,
 } from "./base";
@@ -152,8 +156,8 @@ async function loadDomainTrackings(domain: DomainKey): Promise<TrackingItem[]> {
 
 /** ARR金额区间 lookup 的选项 ID → 显示名映射（实测 2026-12-07）。
 * lookup（type 19）的单元格返回选项 ID 数组（如 ["optpQN1rdh"]），需查表转成可读名。
-* 2026-12-10 缺陷 7205230247 二轮修复：该硬编码表仅作字段配置拉取失败时的兜底，
-* 首选服务端按表格字段配置动态解析（见 tableOptionNames）。 */
+* 2026-12-10 缺陷 7205230247 四轮：此表仅作缓存层持久化映射缺失时的静态兜底，
+* 首选缓存库（base_option_names / base_lookup_texts，事件驱动后台刷新）。 */
 const ARR_OPTION_NAMES: Record<string, string> = {
 opt46n6LlR: "30w+ | A",
 optpQN1rdh: ">10w | A",
@@ -187,55 +191,28 @@ const names = value
   return names.length ? names.join("、") : null;
   }
 
-  // ---------- 服务端选项 ID 解析（缺陷 7205230247 二轮：产品订阅版本/是否超售/团队/所有人公司等显示 optXXX） ----------
+  // ---------- 服务端选项 ID 解析（缺陷 7205230247 四轮：一次解析入缓存库，页面加载零网络请求） ----------
   // 主档表的单选/多选及其 lookup 字段返回的是选项 ID 数组（lib/base-shapes.ts 快照 string[]），
     // 展示前必须在服务端解析成选项名，计算逻辑固化在此，不下放前端。
-      // 三层解析（先到先用）：
-    // 1. display_formula_ref=true 重新拉取：lookup 按「被引用字段」格式返回，单选/多选直接给选项名（最新鲜）；
-  // 2. 本 Base 字段配置的选项映射（tableOptionNames，覆盖本表真实单选/多选）；
-  // 3. LOOKUP_OPTION_FALLBACK / ARR_OPTION_NAMES 静态兜底（跨 Base 源表无权限动态拉取）。
-
-/** 选项名映射缓存：tableId → { 加载时间, optId → 选项名 }。选项配置极少变化，10 分钟 TTL */
-const OPTION_NAME_CACHE = new Map<string, { at: number; names: Record<string, string> }>();
-const OPTION_CACHE_TTL_MS = 10 * 60 * 1000;
+      // 解析结果持久化在缓存层（data/cache.db 的 base_option_names / base_lookup_texts），
+    // 由 lib/cache-layer.ts 的 refreshOptionCache 一次性解析写入；多维表格变化
+  // （事件订阅 / 差异化轮询 / 写后刷新，均汇入 refreshAllTables）驱动后台重刷。
+  // 读取口径（先到先用）：
+// 1. base_lookup_texts：display_formula_ref 解析出的 lookup 选项名（最新鲜，跨 Base 也能解析）；
+// 2. base_option_names + 静态兜底：选项 ID → 名称映射。
 
 /** 静态兜底选项映射（跨 Base lookup 实测 + ARR 历史映射合并） */
-  const STATIC_OPTION_NAMES: Record<string, string> = { ...ARR_OPTION_NAMES, ...LOOKUP_OPTION_FALLBACK };
+const STATIC_OPTION_NAMES: Record<string, string> = { ...ARR_OPTION_NAMES, ...LOOKUP_OPTION_FALLBACK };
 
-  /** 选项富化调用的时间预算：超时或失败一律降级到静态兜底，绝不阻塞/拖垮客户列表与详情返回。
-    * （缺陷 7205230247 三轮实测：fields 接口在服务端偶发 1254607 反复重试直至 25s×N 超时，
-      *   而列表/详情主数据走缓存层 1ms 即回——富化数据慢时直接用兜底映射展示） */
-      const ENRICH_BUDGET_MS = 5_000;
-
-    function withFallback<T>(p: Promise<T>, fallback: () => T): Promise<T> {
-  return Promise.race([
-p.catch(() => fallback()),
-  new Promise<T>((resolve) => setTimeout(() => resolve(fallback()), ENRICH_BUDGET_MS)),
-  ]);
-  }
-
-/** 拉取一张表全部单选/多选字段的选项 ID → 选项名映射（带 10 分钟缓存，含静态兜底合并）。
- * 拉取失败时返回静态兜底映射而不是抛错——富化数据缺失不阻断页面。 */
-async function tableOptionNames(userId: number, tableId: string): Promise<Record<string, string>> {
-  const hit = OPTION_NAME_CACHE.get(tableId);
-  if (hit && Date.now() - hit.at < OPTION_CACHE_TTL_MS) return hit.names;
-  try {
-    const token = await getUserAccessToken(userId);
-    const fields = await listAllFields(token, APP_TOKEN, tableId);
-    const names: Record<string, string> = { ...STATIC_OPTION_NAMES };
-    for (const f of fields) {
-      for (const opt of f.property?.options ?? []) {
-        if (opt.id && opt.name) names[opt.id] = opt.name;
-      }
+  /** 页面加载用的完整选项名映射：缓存层持久化结果 + 静态兜底（同步读库，零网络请求） */
+function optionNamesForDisplay(): Record<string, string> {
+  return { ...STATIC_OPTION_NAMES, ...cachedOptionNames() };
     }
-    OPTION_NAME_CACHE.set(tableId, { at: Date.now(), names });
-    return names;
-  } catch (e) {
-    // 失败不缓存、不抛错：返回静态兜底，本次请求照常渲染
-    console.log("[perf] tableOptionNames 拉取失败，降级静态兜底", e instanceof Error ? e.message : e);
-    return { ...STATIC_OPTION_NAMES };
+
+      /** 页面加载用的 lookup 文本缓存：record_id → 字段 → 已解析文本（同步读库，零网络请求） */
+function lookupTextsForDisplay(): Map<string, Record<string, string | null>> {
+    return cachedLookupTexts();
   }
-}
 
 /** 单选/多选（含 lookup 的选项 ID 数组）→ 选项名文本。
  * 兼容：选项 ID 数组 ["optXXX"]（映射成名称）、选项文本数组（原样）、字符串、null。 */
@@ -254,37 +231,6 @@ function optionTagsText(value: unknown, optionNames: Record<string, string>): st
 /** 值是否仍是未解析的选项 ID（opt 开头 8~10 位随机串） */
 function isRawOptionId(text: string | null): boolean {
   return text !== null && /^opt[A-Za-z0-9]{6,12}$/.test(text);
-}
-
-/** display_formula_ref 拉取结果缓存：record_id → 字段 → 已解析文本（60 秒） */
-const LOOKUP_TEXT_CACHE = new Map<string, { at: number; values: Map<string, Record<string, string | null>> }>();
-const LOOKUP_TEXT_TTL_MS = 60 * 1000;
-
-/** 用官方 display_formula_ref=true 参数重新拉主档表的 lookup 字段：
- * 查找引用会按被引用字段的格式返回，单选/多选 lookup 直接得到选项名。
- * 解析失败（参数未生效仍是 opt ID）的值返回 null，由调用方走兜底链。 */
-async function lookupTextByRecord(
-  userId: number
-): Promise<Map<string, Record<string, string | null>>> {
-  const hit = LOOKUP_TEXT_CACHE.get(APP_TOKEN);
-  if (hit && Date.now() - hit.at < LOOKUP_TEXT_TTL_MS) return hit.values;
-  const token = await getUserAccessToken(userId);
-  const records = await listAllRecords(token, APP_TOKEN, "tbl0bpk1ADhzOr2m", [...LOOKUP_TEXT_FIELDS], {
-    displayFormulaRef: true,
-    automaticFields: false,
-  });
-  const values = new Map<string, Record<string, string | null>>();
-  for (const r of records) {
-    const row: Record<string, string | null> = {};
-    for (const name of LOOKUP_TEXT_FIELDS) {
-      const text = optionTagsText(r.fields[name], {});
-      // 仍形如选项 ID 说明参数未生效/未解析，置 null 交给兜底链
-      row[name] = isRawOptionId(text) ? null : text;
-    }
-    values.set(r.record_id, row);
-  }
-  LOOKUP_TEXT_CACHE.set(APP_TOKEN, { at: Date.now(), values });
-  return values;
 }
 
 // ---------- 续约提醒（合同 3 个月内到期；展示态，不写入多维表格） ----------
@@ -436,23 +382,11 @@ export async function myTodoList(userId: number): Promise<{
 export async function customerList(userId: number): Promise<CustomerCard[]> {
   // 快照为全字段，按需解析展示列；按人可见范围在应用层过滤（cache_permissions 表）
   const allowed = allowedCustomerIds(userId);
-  // 分段计时（缺陷 7205230247 三轮排查：客户列表接口超时定位用；常驻日志，便于后续性能观测）
-  const t0 = Date.now();
-    const timed = <T>(name: string, p: Promise<T>): Promise<T> =>
-      p.then(
-      (v) => { console.log(`[perf] customerList ${name} ${(Date.now() - t0) / 1000}s`); return v; },
-          (e: unknown) => { console.log(`[perf] customerList ${name} FAILED ${(Date.now() - t0) / 1000}s`, e); return Promise.reject(e); }
-        );
-      const [records, optionNames, lookupText] = await Promise.all([
-        timed("snapshotRecords", snapshotRecords("tbl0bpk1ADhzOr2m")),
-        // 富化调用 5 秒预算：慢/失败一律降级静态兜底，绝不拖垮列表返回（缺陷 7205230247 三轮）
-        timed("tableOptionNames", withFallback(tableOptionNames(userId, "tbl0bpk1ADhzOr2m"), () => ({ ...STATIC_OPTION_NAMES }))),
-            timed("lookupTextByRecord", withFallback(
-                lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>()),
-                () => new Map<string, Record<string, string | null>>()
-              )),
-                  ]);
-        return records
+  // 主数据走缓存层快照；选项名/lookup 文本同步读缓存库（零网络请求，缺陷 7205230247 四轮）
+  const records = await snapshotRecords("tbl0bpk1ADhzOr2m");
+    const optionNames = optionNamesForDisplay();
+      const lookupText = lookupTextsForDisplay();
+      return records
         .map((r) => {
         const f = r.fields;
         const card: CustomerCard = {
@@ -495,15 +429,10 @@ export async function customerDetail(userId: number, customerRecordId: string): 
   // 按人可见范围：白名单外的客户直接视为不存在（cache_permissions 表）
   const allowed = allowedCustomerIds(userId);
   if (allowed !== null && !allowed.has(customerRecordId)) return null;
-  // 快照为全字段（含详情页全部展示字段）；选项富化调用 5 秒预算降级，绝不拖垮详情返回
-  const [records, optionNames, lookupText] = await Promise.all([
-    snapshotRecords("tbl0bpk1ADhzOr2m"),
-    withFallback(tableOptionNames(userId, "tbl0bpk1ADhzOr2m"), () => ({ ...STATIC_OPTION_NAMES })),
-    withFallback(
-      lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>()),
-      () => new Map<string, Record<string, string | null>>()
-    ),
-  ]);
+  // 主数据走缓存层快照；选项名/lookup 文本同步读缓存库（零网络请求，缺陷 7205230247 四轮）
+  const records = await snapshotRecords("tbl0bpk1ADhzOr2m");
+  const optionNames = optionNamesForDisplay();
+  const lookupText = lookupTextsForDisplay();
   const rec = records.find((r) => r.record_id === customerRecordId);
   if (!rec) return null;
 

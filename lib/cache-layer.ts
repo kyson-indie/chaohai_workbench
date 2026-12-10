@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { BaseApiError, BaseRecord, getUserAccessToken, listAllRecords } from "./base";
+import { BaseApiError, BaseRecord, getUserAccessToken, listAllFields, listAllRecords } from "./base";
 import { getDb } from "./db";
 
 /**
@@ -77,6 +77,23 @@ export function getCacheDb(): Database.Database {
       status TEXT NOT NULL,            -- 'success' | 'failed'
       subscribed_at TEXT NOT NULL DEFAULT (datetime('now')),
       detail TEXT                      -- 失败原因或备注
+    );
+
+    -- 选项名缓存（缺陷 7205230247 四轮：一次解析持久化，事件/轮询驱动刷新）：
+    -- 各表单选/多选字段的 option_id → option_name，页面加载直接读库不再请求飞书
+    CREATE TABLE IF NOT EXISTS base_option_names (
+      option_id TEXT PRIMARY KEY,
+      option_name TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- 跨 Base lookup 文本缓存：客户主档 lookup 字段按 display_formula_ref 解析后的
+    -- record_id → 字段 → 选项名（每轮刷新全量重建）
+    CREATE TABLE IF NOT EXISTS base_lookup_texts (
+      record_id TEXT NOT NULL,
+      field_name TEXT NOT NULL,
+      text_value TEXT,
+      PRIMARY KEY (record_id, field_name)
     );
   `);
   globalForCacheDb.__workbenchCacheDb = db;
@@ -249,10 +266,118 @@ async function refreshAllTables(tableIds?: string[]): Promise<void> {
   try {
     const token = await latestUserToken();
     await Promise.all((tableIds ?? CACHE_TABLES).map((t) => refreshTable(t, token)));
+  // 选项名/lookup 文本缓存与表快照同链路刷新（后台，不阻塞任何请求）
+    await refreshOptionCache(token).catch(() => undefined);
   } catch {
-    // 静默：无可用 token / 网络失败，保留旧快照，下一轮轮询兜底
+// 静默：无可用 token / 网络失败，保留旧快照，下一轮轮询兜底
+    }
   }
-}
+
+  // ---------- 选项名 / 跨 Base lookup 文本缓存（缺陷 7205230247 四轮：一次解析持久化） ----------
+  // 页面加载只读库，不再每请求解析；多维表格变化（事件/轮询/写后）经 refreshAllTables 驱动刷新。
+
+  /** 客户主档表 ID（lookup 文本缓存的目标表） */
+  const MAIN_TABLE_ID = "tbl0bpk1ADhzOr2m";
+
+  /** 客户主档需要解析的跨 Base lookup 字段（与 lib/operations.ts 详情页展示字段一致） */
+  const LOOKUP_TEXT_FIELDS = [
+    "产品订阅版本",
+    "是否超售",
+    "团队",
+    "客户所有人",
+    "所有人公司",
+    "ARR金额区间",
+  ] as const;
+
+  /** 值仍是未解析的选项 ID（opt 开头随机串）时判定解析失败 */
+  function isRawOptionId(text: string): boolean {
+    return /^opt[A-Za-z0-9]{6,12}$/.test(text);
+  }
+
+  /** 单元格值 →「、」连接文本（与 operations.ts optionTagsText 同口径的简化版，用于入库前解析） */
+  function lookupCellText(value: unknown): string | null {
+    if (typeof value === "string") return value || null;
+    if (!Array.isArray(value) || value.length === 0) return null;
+    const items = value
+      .map((v) => (typeof v === "string" ? v : typeof v === "object" && v && "text" in v ? String((v as { text?: unknown }).text ?? "") : ""))
+      .filter((v): v is string => !!v);
+    return items.length ? items.join("、") : null;
+  }
+
+  /**
+   * 一次性解析并持久化（后台执行，失败静默保留旧缓存）：
+   * 1. 全部快照表的字段配置选项（listAllFields）→ base_option_names（option_id → 选项名）；
+   * 2. 客户主档 display_formula_ref 拉取（lookup 按被引用字段格式返回选项名）
+   *    → base_lookup_texts（record_id → 字段 → 已解析文本；仍是 opt ID 的置 null）。
+   */
+  export async function refreshOptionCache(token: string): Promise<void> {
+    const db = getCacheDb();
+    // 1) 各表字段选项（逐表拉取，单表失败不影响其他表）
+    const upsertOption = db.prepare(
+      `INSERT INTO base_option_names (option_id, option_name, updated_at)
+       VALUES (?, ?, datetime('now'))
+       ON CONFLICT(option_id) DO UPDATE SET
+         option_name = excluded.option_name, updated_at = datetime('now')`
+    );
+    for (const tableId of CACHE_TABLES) {
+      try {
+        const fields = await listAllFields(token, APP_TOKEN, tableId);
+        for (const f of fields) {
+          for (const opt of f.property?.options ?? []) {
+            if (opt.id && opt.name) upsertOption.run(opt.id, opt.name);
+          }
+        }
+      } catch {
+        // 单表失败静默：其余表照常入库，下一轮轮询重试
+      }
+    }
+    // 2) 主档 lookup 文本（全量重建）
+    const records = await listAllRecords(token, APP_TOKEN, MAIN_TABLE_ID, [...LOOKUP_TEXT_FIELDS], {
+      displayFormulaRef: true,
+      automaticFields: false,
+    });
+    const rebuild = db.transaction(() => {
+      db.prepare("DELETE FROM base_lookup_texts").run();
+      const insert = db.prepare(
+        "INSERT OR REPLACE INTO base_lookup_texts (record_id, field_name, text_value) VALUES (?, ?, ?)"
+      );
+      for (const r of records) {
+        for (const name of LOOKUP_TEXT_FIELDS) {
+          const text = lookupCellText(r.fields[name]);
+          // 仍是 opt ID 说明该参数对这批数据未生效，置 null 由读侧走选项映射/静态兜底
+          insert.run(r.record_id, name, text !== null && !isRawOptionId(text) ? text : null);
+        }
+      }
+    });
+    rebuild();
+  }
+
+  /** 同步读取全部已持久化的选项名映射（页面加载直读缓存库，零网络请求） */
+  export function cachedOptionNames(): Record<string, string> {
+    const rows = getCacheDb()
+      .prepare("SELECT option_id, option_name FROM base_option_names")
+      .all() as { option_id: string; option_name: string }[];
+    const names: Record<string, string> = {};
+    for (const r of rows) names[r.option_id] = r.option_name;
+    return names;
+  }
+
+  /** 同步读取主档 lookup 文本缓存：record_id → 字段 → 已解析文本（null=未解析） */
+  export function cachedLookupTexts(): Map<string, Record<string, string | null>> {
+    const rows = getCacheDb()
+      .prepare("SELECT record_id, field_name, text_value FROM base_lookup_texts")
+      .all() as { record_id: string; field_name: string; text_value: string | null }[];
+    const map = new Map<string, Record<string, string | null>>();
+    for (const r of rows) {
+      let row = map.get(r.record_id);
+      if (!row) {
+        row = {};
+        map.set(r.record_id, row);
+      }
+      row[r.field_name] = r.text_value;
+    }
+    return map;
+  }
 
 /** 启动差异化轮询调度（幂等）：启动即全量构建一次，之后按间隔轮询。
  * 每个 tick 同时确保多维表格事件订阅生效（首个 tick 发起一次，此后仅在上次失败时重试，
