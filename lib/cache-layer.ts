@@ -312,7 +312,31 @@ async function refreshAllTables(tableIds?: string[]): Promise<void> {
    */
   export async function refreshOptionCache(token: string): Promise<void> {
     const db = getCacheDb();
-    // 1) 各表字段选项（逐表拉取，单表失败不影响其他表）
+    // 1) 主档 lookup 文本（display_formula_ref，全量重建）——先做：这是页面展示的第一优先数据源
+    try {
+      const records = await listAllRecords(token, APP_TOKEN, MAIN_TABLE_ID, [...LOOKUP_TEXT_FIELDS], {
+        displayFormulaRef: true,
+        automaticFields: false,
+      });
+      const rebuild = db.transaction(() => {
+        db.prepare("DELETE FROM base_lookup_texts").run();
+        const insert = db.prepare(
+          "INSERT OR REPLACE INTO base_lookup_texts (record_id, field_name, text_value) VALUES (?, ?, ?)"
+        );
+        for (const r of records) {
+          for (const name of LOOKUP_TEXT_FIELDS) {
+            const text = lookupCellText(r.fields[name]);
+            // 仍是 opt ID 说明该参数对这批数据未生效，置 null 由读侧走选项映射/静态兜底
+            insert.run(r.record_id, name, text !== null && !isRawOptionId(text) ? text : null);
+          }
+        }
+      });
+      rebuild();
+      console.log(`[option-cache] lookup 文本已刷新：${records.length} 条记录`);
+    } catch (e) {
+      console.log("[option-cache] lookup 文本刷新失败（保留旧缓存）", e instanceof Error ? e.message : e);
+    }
+    // 2) 各表字段选项（逐表尽力而为，单表失败不影响其他表，下一轮轮询重试）
     const upsertOption = db.prepare(
       `INSERT INTO base_option_names (option_id, option_name, updated_at)
        VALUES (?, ?, datetime('now'))
@@ -322,34 +346,21 @@ async function refreshAllTables(tableIds?: string[]): Promise<void> {
     for (const tableId of CACHE_TABLES) {
       try {
         const fields = await listAllFields(token, APP_TOKEN, tableId);
+        let n = 0;
         for (const f of fields) {
           for (const opt of f.property?.options ?? []) {
-            if (opt.id && opt.name) upsertOption.run(opt.id, opt.name);
+            if (opt.id && opt.name) {
+              upsertOption.run(opt.id, opt.name);
+              n += 1;
+            }
           }
         }
-      } catch {
-        // 单表失败静默：其余表照常入库，下一轮轮询重试
+        if (n > 0) console.log(`[option-cache] ${tableId} 选项 ${n} 个已入库`);
+      } catch (e) {
+        // 单表失败静默（记日志）：其余表照常入库，下一轮轮询重试
+        console.log(`[option-cache] ${tableId} 字段拉取失败`, e instanceof Error ? e.message : e);
       }
     }
-    // 2) 主档 lookup 文本（全量重建）
-    const records = await listAllRecords(token, APP_TOKEN, MAIN_TABLE_ID, [...LOOKUP_TEXT_FIELDS], {
-      displayFormulaRef: true,
-      automaticFields: false,
-    });
-    const rebuild = db.transaction(() => {
-      db.prepare("DELETE FROM base_lookup_texts").run();
-      const insert = db.prepare(
-        "INSERT OR REPLACE INTO base_lookup_texts (record_id, field_name, text_value) VALUES (?, ?, ?)"
-      );
-      for (const r of records) {
-        for (const name of LOOKUP_TEXT_FIELDS) {
-          const text = lookupCellText(r.fields[name]);
-          // 仍是 opt ID 说明该参数对这批数据未生效，置 null 由读侧走选项映射/静态兜底
-          insert.run(r.record_id, name, text !== null && !isRawOptionId(text) ? text : null);
-        }
-      }
-    });
-    rebuild();
   }
 
   /** 同步读取全部已持久化的选项名映射（页面加载直读缓存库，零网络请求） */
