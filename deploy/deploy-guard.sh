@@ -5,6 +5,8 @@
 #   ② 失败靠人工救，恢复慢。
 # 机制：
 #   - 远端 main 与线上 /api/version 的 commit 不一致超过 DELAY_MIN 分钟 → 触发一次 auto-update.sh（自愈）；
+#   - 远端领先且本地 HEAD 可安全 fast-forward 时，先把本地快进拉齐再自愈（2026-12-10 缺陷 7205200835：
+#     外部经 GitHub PR 合入 main 的提交原先没有任何拉取环节，永远无法自动上线）；
 #   - 自愈后仍不一致 → 通过飞书 webhook 告警（一天最多一次，避免轰炸）；
 #   - 本地有已提交未推送内容也提示（防止「以为部署了其实没推送」）。
 # 幂等：无异常时零输出、零副作用。
@@ -100,6 +102,21 @@ fi
 
 # 4. 异常：先自愈（触发一次 auto-update，它自带互斥锁与构建流程）
 echo "[deploy-guard $(date '+%F %T')] 检测到部署落后（远端 $REMOTE / 线上 $BUILT，落后 ${AGE_MIN} 分钟），尝试自愈"
+
+# 4a. 先尝试把本地 HEAD 快进拉齐到远端（2026-12-10 缺陷 7205200835）：
+#     外部（如飞书项目 CodeM 节点经 GitHub PR）合入 main 的提交，本地没有任何拉取环节时，
+#     本地 HEAD 不动，auto-update 只会「已是最新」退出，自愈对该场景无效。
+#     仅当本地 HEAD 是远端祖先（可纯 fast-forward、无本地独立提交）时才拉齐；
+#     分叉或工作区异常时不动本地分支——「本地仓库为唯一事实源」的既定决策不被破坏，走下方常规自愈+告警。
+if git merge-base --is-ancestor HEAD "$REMOTE"; then
+  # 与 auto-update 共用部署锁：避免构建进行中改源码出现新旧混合构建；锁忙则本轮放弃、下一分钟重试
+  if flock -n .deploy.lock git merge --ff-only "$REMOTE" >/dev/null 2>&1; then
+    echo "[deploy-guard $(date '+%F %T')] 本地 HEAD 已安全快进到 ${REMOTE:0:7}（拉齐远端领先提交），触发构建"
+  else
+    echo "[deploy-guard $(date '+%F %T')] fast-forward 未执行（部署锁忙或工作区异常），转常规自愈/告警"
+  fi
+fi
+
 bash deploy/auto-update.sh
 
 # 5. 自愈后复查；仍失败 → 告警（当天去重）
