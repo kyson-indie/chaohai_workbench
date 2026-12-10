@@ -414,11 +414,18 @@ export async function myTodoList(userId: number): Promise<{
 export async function customerList(userId: number): Promise<CustomerCard[]> {
   // 快照为全字段，按需解析展示列；按人可见范围在应用层过滤（cache_permissions 表）
   const allowed = allowedCustomerIds(userId);
-  const [records, optionNames, lookupText] = await Promise.all([
-  snapshotRecords("tbl0bpk1ADhzOr2m"),
-    tableOptionNames(userId, "tbl0bpk1ADhzOr2m"),
-      lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>()),
-      ]);
+  // 分段计时（缺陷 7205230247 三轮排查：客户列表接口超时定位用；常驻日志，便于后续性能观测）
+  const t0 = Date.now();
+    const timed = <T>(name: string, p: Promise<T>): Promise<T> =>
+      p.then(
+      (v) => { console.log(`[perf] customerList ${name} ${(Date.now() - t0) / 1000}s`); return v; },
+          (e: unknown) => { console.log(`[perf] customerList ${name} FAILED ${(Date.now() - t0) / 1000}s`, e); return Promise.reject(e); }
+        );
+      const [records, optionNames, lookupText] = await Promise.all([
+        timed("snapshotRecords", snapshotRecords("tbl0bpk1ADhzOr2m")),
+        timed("tableOptionNames", tableOptionNames(userId, "tbl0bpk1ADhzOr2m")),
+        timed("lookupTextByRecord", lookupTextByRecord(userId).catch(() => new Map<string, Record<string, string | null>>())),
+            ]);
         return records
         .map((r) => {
         const f = r.fields;
