@@ -52,7 +52,16 @@ export async function getUserAccessToken(userId: number): Promise<string> {
     throw new BaseApiError("飞书登录凭证已过期且无自动续期凭证，请退出登录后重新登录一次");
   }
 
-  const refreshed = await refreshUserToken(row.refresh_token);
+  let refreshed: Awaited<ReturnType<typeof refreshUserToken>>;
+  try {
+    refreshed = await refreshUserToken(row.refresh_token);
+  } catch (e) {
+    // refresh token 是一次性的（被其他进程消耗/已过期/被撤销都会失败），
+    // 此时报可读错误引导重新登录，不把飞书原始英文错误透给用户
+    throw new BaseApiError(
+      `飞书登录凭证已失效（${e instanceof Error ? e.message : "刷新失败"}），请退出登录后重新登录一次`
+    );
+  }
   db.prepare(
     `UPDATE feishu_user_tokens
      SET access_token = ?, refresh_token = ?, expires_at = ?, updated_at = datetime('now')
