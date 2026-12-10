@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cacheGlobalRevision, startCacheScheduler, triggerOpenConsistencyCheck } from "@/lib/cache-layer";
-import { customerDetail, customerList } from "@/lib/operations";
+import { customerDetail, customerList, type CustomerTier } from "@/lib/operations";
 import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -13,10 +13,13 @@ export async function GET(request: Request) {
   const user = getSessionUser();
   if (!user) return NextResponse.json({ error: "未登录" }, { status: 401 });
   try {
-    const customers = await customerList(user.id);
-    const revision = cacheGlobalRevision();
-    const clientRev = Number(new URL(request.url).searchParams.get("rev") ?? "0");
-    if (clientRev > 0 && clientRev === revision) {
+    // 三档筛选（需求 7205584241）：mine=我作为 CSM（默认）/ expanded=任何角色字段含我 / admin=白名单全量
+    const tierParam = new URL(request.url).searchParams.get("tier") ?? "mine";
+    const tier: CustomerTier = tierParam === "expanded" || tierParam === "admin" ? tierParam : "mine";
+    const customers = await customerList(user.id, tier);
+        const revision = cacheGlobalRevision();
+        const clientRev = Number(new URL(request.url).searchParams.get("rev") ?? "0");
+        if (clientRev > 0 && clientRev === revision) {
       return NextResponse.json({ unchanged: true, revision });
     }
     return NextResponse.json({ customers, revision });

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useResumeRefresh } from "@/lib/use-resume-refresh";
 
 interface CustomerCard {
@@ -34,13 +34,14 @@ export default function CustomerListSection({ refreshKey = 0 }: { refreshKey?: n
   const [customers, setCustomers] = useState<CustomerCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [csmFilter, setCsmFilter] = useState("");
+  // 三档筛选（需求 7205584241）：mine=我作为 CSM（默认档）/ expanded=任何角色字段含我 / admin=白名单全量
+  const [tier, setTier] = useState<"mine" | "expanded" | "admin">("mine");
   // 上次拿到的缓存层 revision 号：resume 重读时带上，数据未变化服务端返回轻量响应
   const revRef = useRef(0);
 
   /** 读取数据（打开与每次 resume 都调用；走缓存层快照，毫秒级返回） */
   const load = useCallback(() => {
-    fetch(`/api/operations/customers?rev=${revRef.current}`)
+    fetch(`/api/operations/customers?rev=${revRef.current}&tier=${tier}`)
       .then(async (res) => {
         // 容错：网关超时吐 HTML 错误页时 res.json() 会抛解析异常，转成可读提示
         const text = await res.text();
@@ -66,25 +67,24 @@ export default function CustomerListSection({ refreshKey = 0 }: { refreshKey?: n
         setCustomers(json.customers);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "读取失败"));
-  }, []);
+  }, [tier]);
 
   useEffect(() => {
     load();
   }, [load]);
+  // 切换档位时强制全量重读：rev 归零绕过「数据未变化」轻量响应，保证拿到新档位列表
+  const changeTier = useCallback((next: "mine" | "expanded" | "admin") => {
+    revRef.current = 0;
+  setTier(next);
+  }, []);
   // refreshKey 变化（如待办里完成了跟进）时立即重读
-  useEffect(() => {
-    if (refreshKey > 0) load();
-  }, [refreshKey, load]);
-  // 页面 resume（切回标签页/手机切回应用/浏览器后退恢复）触发一次重新读取，保证实时
-  useResumeRefresh(load);
+useEffect(() => {
+  if (refreshKey > 0) load();
+    }, [refreshKey, load]);
+    // 页面 resume（切回标签页/手机切回应用/浏览器后退恢复）触发一次重新读取，保证实时
+    useResumeRefresh(load);
 
-  const csmOptions = useMemo(() => {
-    const set = new Set<string>();
-    customers?.forEach((c) => c.csmName && set.add(c.csmName));
-    return Array.from(set).sort();
-  }, [customers]);
-
-  if (error) {
+if (error) {
     return (
       <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">
         客户列表读取失败：{error}
@@ -97,9 +97,8 @@ export default function CustomerListSection({ refreshKey = 0 }: { refreshKey?: n
 
   const list = customers.filter((c) => {
     if (query && !`${c.customerName}${c.customerShort ?? ""}`.includes(query)) return false;
-    if (csmFilter && c.csmName !== csmFilter) return false;
     return true;
-  });
+    });
 
   return (
     <section>
@@ -117,18 +116,17 @@ export default function CustomerListSection({ refreshKey = 0 }: { refreshKey?: n
           placeholder="搜索客户名称…"
           className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none transition focus:border-[#3370ff] sm:w-64 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
         />
-        <select
-          value={csmFilter}
-          onChange={(e) => setCsmFilter(e.target.value)}
-          className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-        >
-          <option value="">全部 CSM</option>
-          {csmOptions.map((csm) => (
-            <option key={csm} value={csm}>
-              {csm}
-            </option>
-          ))}
-        </select>
+        {/* 三档筛选（需求 7205584241）：默认档只看我作为 CSM 的客户；展开档含任何角色字段有我的客户；管理档为有权限的全部客户 */}
+          <select
+          value={tier}
+          onChange={(e) => changeTier(e.target.value as "mine" | "expanded" | "admin")}
+        className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+          aria-label="客户范围档位"
+          >
+            <option value="mine">我负责的客户（默认）</option>
+              <option value="expanded">与我相关的客户</option>
+            <option value="admin">全部有权限的客户</option>
+          </select>
       </div>
 
       <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-800">

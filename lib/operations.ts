@@ -370,37 +370,65 @@ export async function myTodoList(userId: number): Promise<{
 
 // 客户主档字段名的精确清单校验保留在 scripts/check-operations.mjs（快照为全字段拉取，无需再限定列）
 
-/** 客户列表：读客户主档表（限定字段，只拉列表所需的列） */
-export async function customerList(userId: number): Promise<CustomerCard[]> {
-  // 快照为全字段，按需解析展示列；按人可见范围在应用层过滤（cache_permissions 表）
-  const allowed = allowedCustomerIds(userId);
-  // 主数据走缓存层快照；选项名/lookup 文本同步读缓存库（零网络请求，缺陷 7205230247 四轮）
-  const records = await snapshotRecords("tbl0bpk1ADhzOr2m");
-    const optionNames = optionNamesForDisplay();
-      const lookupText = lookupTextsForDisplay();
-      return records
-        .map((r) => {
-        const f = r.fields;
-        const card: CustomerCard = {
+/** 客户列表三档筛选（需求 7205584241）：
+* - mine：默认档，只展示当前用户作为 CSM 的客户；
+  * - expanded：展开档，展示任何角色人员字段（CSM、实施、关注人、原厂销售、原厂BP、渠道BP）中包含当前用户的客户；
+  * - admin：管理档，展示当前角色有权限查看的全部客户（沿用 cache_permissions 白名单口径）。 */
+  export type CustomerTier = "mine" | "expanded" | "admin";
+
+    /** 客户列表：读客户主档表（限定字段，只拉列表所需的列）。
+      * tier 为三档筛选，默认 mine（默认档）；三档均先过 cache_permissions 白名单，管理档之外不越权展示。 */
+      export async function customerList(userId: number, tier: CustomerTier = "mine"): Promise<CustomerCard[]> {
+        // 快照为全字段，按需解析展示列；按人可见范围在应用层过滤（cache_permissions 表）
+        const allowed = allowedCustomerIds(userId);
+        // 当前登录用户姓名：默认档/展开档按姓名匹配人员字段（与 myTodoList 的 me 口径一致）
+        const me = currentUserName(userId);
+        // 主数据走缓存层快照；选项名/lookup 文本同步读缓存库（零网络请求，缺陷 7205230247 四轮）
+                  const records = await snapshotRecords("tbl0bpk1ADhzOr2m");
+                  const optionNames = optionNamesForDisplay();
+                  const lookupText = lookupTextsForDisplay();
+                          return records
+                          .map((r) => {
+                            const f = r.fields;
+                            const card: CustomerCard = {
         recordId: r.record_id,
         customerName: cellText(f["客户全称"]) ?? "",
-                  customerShort: cellText(f["客户"]),
-                  csmName: cellText(f["CSM"]),
-                  consultantName: cellText(f["实施"]),
-                          // 三层解析：display_formula_ref 动态名 → 字段配置/静态兜底映射
-                          arrRange:
-                            lookupText.get(r.record_id)?.["ARR金额区间"] ??
-                            arrRangeText(f["ARR金额区间"], optionNames),
-        overallStatus: cellText(f["整体状态"]),
-        lastFollowDays: cellText(f["最新跟进"]),
-        archiveDocUrl: cellText(f["一客一档"]),
-        updatedAt: cellDate(f["更新日期"]),
-      };
-      return card;
-    })
-    .filter((c) => c.customerName && (allowed === null || allowed.has(c.recordId)))
-    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
-  }
+        customerShort: cellText(f["客户"]),
+        csmName: cellText(f["CSM"]),
+      consultantName: cellText(f["实施"]),
+      // 三层解析：display_formula_ref 动态名 → 字段配置/静态兜底映射
+    arrRange:
+    lookupText.get(r.record_id)?.["ARR金额区间"] ??
+    arrRangeText(f["ARR金额区间"], optionNames),
+  overallStatus: cellText(f["整体状态"]),
+            lastFollowDays: cellText(f["最新跟进"]),
+            archiveDocUrl: cellText(f["一客一档"]),
+            updatedAt: cellDate(f["更新日期"]),
+          };
+          // 展开档用：该客户涉及的所有人员姓名（各角色字段合并，空值忽略）
+          const roleNames = [
+            card.csmName,
+            card.consultantName,
+            cellPersonNames(f["关注人"]),
+            cellPersonNames(f["原厂销售"]),
+            cellPersonNames(f["原厂BP"]),
+            cellPersonNames(f["渠道BP"]),
+          ]
+            .filter((v): v is string => !!v)
+            .flatMap((v) => v.split("、"));
+          return { card, roleNames };
+        })
+        // 权限白名单先行：任何档位都不越过 cache_permissions 口径
+        .filter(({ card }) => card.customerName && (allowed === null || allowed.has(card.recordId)))
+        // 三档筛选：管理档全量；默认档只看我是 CSM 的；展开档看任何角色字段包含我的
+        .filter(({ card, roleNames }) => {
+          if (tier === "admin") return true;
+          if (tier === "mine") return !!me && card.csmName === me;
+          return !!me && roleNames.includes(me);
+        })
+        .map(({ card }) => card)
+        .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+      }
 
 /** 取当前登录用户姓名（users 表） */
 function currentUserName(userId: number): string {
