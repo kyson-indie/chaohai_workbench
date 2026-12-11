@@ -16,5 +16,5 @@
 
 ## 其他既有约定
 
-- 改动 commit 到 main 后直接 push，自动部署链路生效（详见 README「部署说明」）。
+- **永久要求（2026-12-11 李国铮确认）：AI 智能体完全不管 GitHub。** 代码更新到服务器本地后**立即部署**（构建并重启，等价 `deploy/auto-update.sh` 的动作）；GitHub 仅作备份，同步及一切 GitHub 相关操作（push、远程比对、远程校验）全部由云服务器定时任务处理（`deploy/mirror-push.sh` 每 10 分钟自动推送，失败仅告警不阻塞）。AI 不执行 `git push`，不做任何 GitHub 远程校验，任何 GitHub 相关动作不得阻塞交付流程。
 - 交付前 `npx tsc --noEmit` 零错误，交付后用 `/api/version` 核对线上 commit。

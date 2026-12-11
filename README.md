@@ -18,7 +18,7 @@
 
 ## 交付纪律（给 AI 协作者与开发者）
 
-- 代码 commit 到服务器本地 main 后**必须尽快 push 到 GitHub**，否则其他端拉不到、且守护脚本会每日提醒；
+- **AI 与开发者完全不管 GitHub（永久要求）**：代码 commit 到服务器本地 main 后立即部署生效；GitHub 仅作备份，同步由服务器定时任务 `deploy/mirror-push.sh`（每 10 分钟）自动处理，失败仅告警不阻塞。不要 `git push`，也不要做任何 GitHub 远程比对或校验；
 - 交付任何改动后，用 `curl /api/version` 确认线上 commit 与预期一致，才算交付完成；
 - `.deploy.log` / `.deploy-guard.log` 出现「构建失败」「部署异常」字样时优先处理，不要只看服务是否 200（旧版本也能 200）。
 
