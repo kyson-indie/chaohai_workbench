@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/session";
 import SideMenu from "./components/SideMenu";
 import ReminderBell from "./components/ReminderBell";
-import FestiveThemeToggle from "./components/FestiveThemeToggle";
 // 暗夜模式按钮暂时隐藏（2026-12-09，Jun 需求）：实现代码保留，恢复时取消下面 import 与使用处注释即可
 // import ThemeToggle from "./components/ThemeToggle";
 import MobileNav from "./components/MobileNav";
@@ -26,7 +25,7 @@ const user = await getSessionUser();
         <div className="min-w-0 flex-1 overflow-y-auto">
             <div className="sticky top-0 z-10 flex h-12 items-center justify-end gap-2 border-b border-gray-200 bg-white/90 px-3 backdrop-blur md:px-6 dark:border-gray-700 dark:bg-gray-800/90">
         {/* 暂时隐藏暗夜模式按钮，恢复时取消注释：<ThemeToggle /> */}
-      <FestiveThemeToggle />
+      {/* 节日主题切换按钮已移除（工作项 7207304054），界面回归常规样式 */}
       <ReminderBell />
     </div>
   {children}

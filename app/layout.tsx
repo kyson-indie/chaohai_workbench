@@ -26,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   // 防闪烁：在渲染任何内容前同步执行，按 localStorage 的用户选择给 <html> 加/去 .dark 类
-  // 同时恢复节日主题（圣诞/春节），配色覆盖见 globals.css
+  // （节日主题已移除，工作项 7207304054）
 const themeInitScript = `
   (function () {
     try {
@@ -34,13 +34,9 @@ const themeInitScript = `
       if (stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
     document.documentElement.classList.add("dark");
   }
-var festive = localStorage.getItem("festive-theme");
-if (festive === "christmas" || festive === "spring") {
-      document.documentElement.classList.add("theme-" + festive);
-    }
-  } catch (e) {}
+} catch (e) {}
 })();
-`;
+      `;
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
