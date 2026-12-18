@@ -3,6 +3,10 @@
 # 服务未运行或本地 HTTP 非 200 时自动拉起/重启，防止「进程挂了没人管」。
 set -uo pipefail
 
+# cron 的精简环境不含自定义 PATH（node/npm 装在 /usr/local/node20/bin），
+# 不补齐会导致 run-service.sh 启动 next 时报 "node: No such file or directory"，服务无法拉起
+export PATH="/usr/local/node20/bin:$PATH"
+
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$APP_DIR"
 
