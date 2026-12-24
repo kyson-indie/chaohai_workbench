@@ -25,10 +25,22 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // 暗夜模式已按需求 7242111734 整体移除：不再根据 localStorage / 系统偏好切换主题，
-  // 界面固定为常规浅色样式（节日主题此前已移除，工作项 7207304054）。
+  // 防闪烁：在渲染任何内容前同步执行，恢复用户上次选择的圣诞主题（需求 7242865969），
+  // 配色覆盖见 globals.css；暗夜模式已按需求 7242111734 移除，这里不再处理暗色。
+  const themeInitScript = `
+    (function () {
+      try {
+        if (localStorage.getItem("christmas-theme") === "on") {
+          document.documentElement.classList.add("theme-christmas");
+        }
+      } catch (e) {}
+    })();
+  `;
   return (
     <html lang="zh-CN" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

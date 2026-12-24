@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/session";
 import SideMenu from "./components/SideMenu";
 import ReminderBell from "./components/ReminderBell";
+import ChristmasThemeToggle from "./components/ChristmasThemeToggle";
 import MobileNav from "./components/MobileNav";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,8 @@ const user = await getSessionUser();
           <MobileNav user={user} />
         <div className="min-w-0 flex-1 overflow-y-auto">
             <div className="sticky top-0 z-10 flex h-12 items-center justify-end gap-2 border-b border-gray-200 bg-white/90 px-3 backdrop-blur md:px-6">
-      {/* 节日主题切换按钮（工作项 7207304054）与暗夜模式切换按钮（需求 7242111734）均已移除，界面回归常规样式 */}
+      {/* 圣诞主题切换按钮（需求 7242865969）：放在顶栏铃铛旁，点击切换红绿+黄铜圣诞配色；暗夜模式已按需求 7242111734 移除 */}
+      <ChristmasThemeToggle />
       <ReminderBell />
     </div>
   {children}

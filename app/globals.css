@@ -21,5 +21,106 @@ body {
   }
 }
 
-/* 节日主题（圣诞/春节）已按需求整体移除（工作项 7207304054）：
- * 原实现为顶栏切换按钮 + html 节日主题类的全站颜色覆盖，删除后界面回归常规样式。 */
+/* ============================================================
+ * 圣诞主题（工作项 7242865969）：顶栏铃铛旁按钮切换
+ *   默认 → theme-christmas（红绿 + 黄铜/铃铛金点缀）→ 默认
+ * 实现方式：给 <html> 挂主题类，覆盖全站实际用到的 Tailwind 颜色类。
+ * 只做整体配色切换，不新增任何圣诞树/麋鹿/圣诞老人等装饰图案。
+ * 配色思路：深松绿为主色（按钮/链接/选中态），节日红用于提醒与强调，
+ * 边框、分隔线、弱化文字用黄铜金色，页面底色为暖米白。
+ * ============================================================ */
+
+html.theme-christmas {
+  --background: #f7f2e6; /* 页面底色：暖米白 */
+  --foreground: #172b20; /* 正文：深松绿 */
+}
+html.theme-christmas body {
+  background: var(--background);
+}
+
+/* ---------- 浅色表面（卡片、顶栏、输入框等）→ 象牙/暖米 ---------- */
+html.theme-christmas .bg-white { background-color: #fffdf6; }
+html.theme-christmas .bg-white\/90 { background-color: rgba(255, 253, 246, 0.9); }
+html.theme-christmas .bg-gray-50 { background-color: #f7f2e6; }
+html.theme-christmas .bg-gray-50\/60 { background-color: rgba(247, 242, 230, 0.6); }
+html.theme-christmas .bg-gray-100 { background-color: #f0e7d2; }
+html.theme-christmas .bg-gray-200 { background-color: #e8dbc0; }
+html.theme-christmas .bg-gray-300 { background-color: #d9c69c; } /* 黄铜色点缀 */
+
+/* ---------- 深色表面（侧栏/深色块/遮罩）→ 松绿 ---------- */
+html.theme-christmas .bg-gray-600 { background-color: #2f6a50; }
+html.theme-christmas .bg-gray-700 { background-color: #1f4a38; }
+html.theme-christmas .bg-gray-800 { background-color: #143528; }
+html.theme-christmas .bg-gray-900 { background-color: #0c2219; }
+
+/* ---------- 文字：深色系转松绿，弱化文字转黄铜/橄榄 ---------- */
+html.theme-christmas .text-gray-100 { color: #efe2c0; }
+html.theme-christmas .text-gray-200 { color: #e3d3ab; }
+html.theme-christmas .text-gray-300 { color: #d3bf91; }
+html.theme-christmas .text-gray-400 { color: #a08c62; } /* 黄铜色弱化文字 */
+html.theme-christmas .text-gray-500 { color: #6b7a6b; }
+html.theme-christmas .text-gray-600 { color: #4d6152; }
+html.theme-christmas .text-gray-700 { color: #33493a; }
+html.theme-christmas .text-gray-800 { color: #23382b; }
+html.theme-christmas .text-gray-900 { color: #172b20; }
+html.theme-christmas .hover\:text-gray-700:hover { color: #23382b; }
+html.theme-christmas .hover\:text-gray-900:hover { color: #172b20; }
+
+/* ---------- 边框与分割线：黄铜金 ---------- */
+html.theme-christmas .border-gray-50 { border-color: #f0e7d2; }
+html.theme-christmas .border-gray-100 { border-color: #e8dbc0; }
+html.theme-christmas .border-gray-200 { border-color: #d8c39a; } /* 黄铜金描边 */
+html.theme-christmas .divide-gray-50 > :not([hidden]) ~ :not([hidden]) { border-color: #f0e7d2; }
+
+/* ---------- 悬停浅灰底 → 暖米/黄铜浅底 ---------- */
+html.theme-christmas .hover\:bg-gray-50:hover { background-color: #f7f2e6; }
+html.theme-christmas .hover\:bg-gray-50\/60:hover { background-color: rgba(240, 231, 210, 0.6); }
+html.theme-christmas .hover\:bg-gray-100:hover { background-color: #f0e7d2; }
+html.theme-christmas .hover\:bg-gray-300:hover { background-color: #d9c69c; }
+
+/* ---------- 品牌主色 #3370ff（按钮、链接、选中态）→ 星巴克式深松绿 ---------- */
+html.theme-christmas .bg-\[\#3370ff\] { background-color: #006241; }
+html.theme-christmas .bg-\[\#3370ff\]\/10 { background-color: #e3efe8; }
+html.theme-christmas .hover\:bg-\[\#2b5fe3\]:hover { background-color: #004d34; }
+html.theme-christmas .text-\[\#3370ff\] { color: #006241; }
+html.theme-christmas .hover\:text-\[\#3370ff\]:hover { color: #004d34; }
+html.theme-christmas .border-\[\#3370ff\] { border-color: #006241; }
+html.theme-christmas .focus\:border-\[\#3370ff\]:focus { border-color: #006241; }
+html.theme-christmas .accent-\[\#3370ff\] { accent-color: #006241; }
+
+/* ---------- 蓝色语义（信息、链接、次按钮）→ 松绿 ---------- */
+html.theme-christmas .bg-blue-50 { background-color: #e8f3ec; }
+html.theme-christmas .hover\:bg-blue-50:hover { background-color: #e8f3ec; }
+html.theme-christmas .bg-blue-600 { background-color: #006241; }
+html.theme-christmas .text-blue-600 { color: #006241; }
+html.theme-christmas .text-blue-700 { color: #004d34; }
+
+/* ---------- 节日红强调（提醒、危险操作、节日点缀）---------- */
+html.theme-christmas .bg-red-50 { background-color: #fbeceb; }
+html.theme-christmas .bg-red-100 { background-color: #f7d7d5; }
+html.theme-christmas .bg-red-500 { background-color: #c8102e; }
+html.theme-christmas .text-red-400 { color: #d95550; }
+html.theme-christmas .text-red-500 { color: #c8102e; }
+html.theme-christmas .hover\:text-red-500:hover { color: #c8102e; }
+html.theme-christmas .text-red-600 { color: #c8102e; }
+html.theme-christmas .text-red-800 { color: #7c1d1d; }
+
+/* ---------- 绿色语义（成功、正常状态）保持对应深绿 ---------- */
+html.theme-christmas .bg-green-50 { background-color: #e8f3ec; }
+html.theme-christmas .bg-green-100 { background-color: #d3e8da; }
+html.theme-christmas .bg-green-500 { background-color: #1e7a4f; }
+html.theme-christmas .hover\:bg-green-200:hover { background-color: #bfdcc8; }
+html.theme-christmas .text-green-600 { color: #1e7a4f; }
+html.theme-christmas .text-green-700 { color: #185f3f; }
+
+/* ---------- 琥珀/黄/橙语义 → 黄铜/铃铛金 ---------- */
+html.theme-christmas .bg-amber-50 { background-color: #f8efd9; }
+html.theme-christmas .bg-amber-50\/40 { background-color: rgba(248, 239, 217, 0.4); }
+html.theme-christmas .bg-amber-50\/60 { background-color: rgba(248, 239, 217, 0.6); }
+html.theme-christmas .hover\:bg-amber-50:hover { background-color: #f8efd9; }
+html.theme-christmas .hover\:bg-amber-50\/60:hover { background-color: rgba(248, 239, 217, 0.6); }
+html.theme-christmas .text-amber-600 { color: #b07d1a; }
+html.theme-christmas .bg-yellow-100 { background-color: #f6e7b8; }
+html.theme-christmas .text-yellow-800 { color: #7a5a10; }
+html.theme-christmas .bg-orange-100 { background-color: #f8e1c4; }
+html.theme-christmas .text-orange-800 { color: #8a4a12; }

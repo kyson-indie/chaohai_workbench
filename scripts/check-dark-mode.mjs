@@ -34,7 +34,7 @@ assert(
 // ---------- 2. 桌面端/移动端入口不再渲染 ----------
 const homeLayout = read('app/home/layout.tsx');
 assert(
-  !homeLayout.includes('ThemeToggle'),
+  !/\bThemeToggle\b/.test(homeLayout),
   '桌面端顶栏 layout 不再引入/渲染 ThemeToggle',
 );
 assert(
@@ -43,7 +43,7 @@ assert(
 );
 const mobileNav = read('app/home/components/MobileNav.tsx');
 assert(
-  !mobileNav.includes('ThemeToggle'),
+  !/\bThemeToggle\b/.test(mobileNav),
   '移动端抽屉不再引入/渲染 ThemeToggle',
 );
 assert(
@@ -94,7 +94,8 @@ const files = [];
 const darkToken = /[ \t]dark:[A-Za-z0-9_[\]\-#/%().]+/;
 const stale = files.filter((f) => {
   const text = readFileSync(f, 'utf8');
-  return darkToken.test(text) || /ThemeToggle/.test(text);
+  // 只匹配独立的 ThemeToggle，避免误伤 ChristmasThemeToggle（圣诞主题切换组件）
+  return darkToken.test(text) || /\bThemeToggle\b/.test(text);
 });
 assert(
   stale.length === 0,

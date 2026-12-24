@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { MENU_ITEMS } from "../menu";
 import UserInfo from "./UserInfo";
 import ReminderBell from "./ReminderBell";
+import ChristmasThemeToggle from "./ChristmasThemeToggle";
 import type { UserRow } from "@/lib/db";
 
 /**
@@ -94,8 +95,9 @@ export default function MobileNav({ user }: { user: UserRow }) {
               })}
             </nav>
 
-            {/* 抽屉内提醒快捷区（复用顶栏组件）；暗夜模式切换按钮已按需求 7242111734 移除 */}
+            {/* 抽屉内提醒快捷区（复用顶栏组件）；圣诞主题切换按钮（需求 7242865969）放铃铛旁 */}
             <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-4 pt-3">
+              <ChristmasThemeToggle />
               <ReminderBell />
             </div>
             <div className="mt-auto">
