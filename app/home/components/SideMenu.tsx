@@ -62,7 +62,7 @@ export default function SideMenu({ user }: { user: UserRow }) {
 
   return (
     <aside
-      className={`hidden shrink-0 flex-col border-r border-gray-200 bg-white transition-all duration-200 md:flex dark:border-gray-700 dark:bg-gray-800 ${
+      className={`hidden shrink-0 flex-col border-r border-gray-200 bg-white transition-all duration-200 md:flex ${
         collapsed ? "w-14" : "w-[232px]"
       }`}
     >
@@ -73,14 +73,14 @@ export default function SideMenu({ user }: { user: UserRow }) {
           onClick={() => setCollapsed(false)}
           aria-label="展开菜单"
           title="展开菜单"
-          className="mx-auto mt-5 flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+          className="mx-auto mt-5 flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
         >
           <ExpandIcon className="h-4 w-4" />
         </button>
       ) : (
         <>
           <div className="flex items-center justify-between gap-2 px-4 py-5">
-            <p className="truncate text-base font-bold tracking-tight text-gray-900 dark:text-gray-200">
+            <p className="truncate text-base font-bold tracking-tight text-gray-900">
               潮海顾问工作台
             </p>
             <button
@@ -88,7 +88,7 @@ export default function SideMenu({ user }: { user: UserRow }) {
               onClick={() => setCollapsed(true)}
               aria-label="收回菜单"
               title="收回菜单"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
             >
               <CollapseIcon className="h-4 w-4" />
             </button>
@@ -104,8 +104,8 @@ export default function SideMenu({ user }: { user: UserRow }) {
                   aria-current={selected ? "page" : undefined}
                   className={`flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
                     selected
-                      ? "bg-[#3370ff]/10 text-[#3370ff] dark:bg-[#3370ff]/20 dark:text-[#5c8bff]"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+                      ? "bg-[#3370ff]/10 text-[#3370ff]"
+                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                   }`}
                 >
                   <Icon className="h-5 w-5 shrink-0" />

@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/session";
 import SideMenu from "./components/SideMenu";
 import ReminderBell from "./components/ReminderBell";
-import ThemeToggle from "./components/ThemeToggle";
 import MobileNav from "./components/MobileNav";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +17,12 @@ const user = await getSessionUser();
   if (!user) redirect("/login");
 
       return (
-      <div className="flex h-[100dvh] overflow-hidden bg-gray-50 dark:bg-gray-900">
+      <div className="flex h-[100dvh] overflow-hidden bg-gray-50">
         <SideMenu user={user} />
           <MobileNav user={user} />
         <div className="min-w-0 flex-1 overflow-y-auto">
-            <div className="sticky top-0 z-10 flex h-12 items-center justify-end gap-2 border-b border-gray-200 bg-white/90 px-3 backdrop-blur md:px-6 dark:border-gray-700 dark:bg-gray-800/90">
-        <ThemeToggle />
-      {/* 节日主题切换按钮已移除（工作项 7207304054），界面回归常规样式 */}
+            <div className="sticky top-0 z-10 flex h-12 items-center justify-end gap-2 border-b border-gray-200 bg-white/90 px-3 backdrop-blur md:px-6">
+      {/* 节日主题切换按钮（工作项 7207304054）与暗夜模式切换按钮（需求 7242111734）均已移除，界面回归常规样式 */}
       <ReminderBell />
     </div>
   {children}

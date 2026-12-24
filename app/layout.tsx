@@ -25,23 +25,10 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // 防闪烁：在渲染任何内容前同步执行，按 localStorage 的用户选择给 <html> 加/去 .dark 类
-  // （节日主题已移除，工作项 7207304054）
-const themeInitScript = `
-  (function () {
-    try {
-    var stored = localStorage.getItem("theme");
-      if (stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-    document.documentElement.classList.add("dark");
-  }
-} catch (e) {}
-})();
-      `;
+  // 暗夜模式已按需求 7242111734 整体移除：不再根据 localStorage / 系统偏好切换主题，
+  // 界面固定为常规浅色样式（节日主题此前已移除，工作项 7207304054）。
   return (
     <html lang="zh-CN" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

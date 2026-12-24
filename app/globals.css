@@ -7,11 +7,7 @@
   --foreground: #171717;
 }
 
-/* 暗夜模式由根布局的内联脚本给 <html> 加 .dark 类触发（用户选择存 localStorage） */
-html.dark {
-  --background: #111827;
-  --foreground: #d7dae0;
-}
+/* 暗夜模式已按需求 7242111734 整体移除，界面固定为常规浅色样式 */
 
 body {
   color: var(--foreground);

@@ -78,13 +78,13 @@ function TodoActionPanel({
   }
 
   const inputCls =
-    "h-8 w-full rounded-lg border border-gray-200 px-2 text-sm outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
-  const labelCls = "mb-1 block text-xs text-gray-500 dark:text-gray-400";
+    "h-8 w-full rounded-lg border border-gray-200 px-2 text-sm outline-none transition focus:border-[#3370ff]";
+  const labelCls = "mb-1 block text-xs text-gray-500";
   const btnCls =
     "h-8 rounded-lg bg-[#3370ff] px-3 text-sm text-white transition hover:bg-[#2b5fe3] disabled:opacity-50";
 
   return (
-    <div className="w-full max-w-2xl space-y-3 rounded-lg bg-gray-50 px-4 py-3 dark:bg-gray-900/60">
+    <div className="w-full max-w-2xl space-y-3 rounded-lg bg-gray-50 px-4 py-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className={labelCls}>计划内容（跟进内容）</label>
@@ -115,7 +115,7 @@ function TodoActionPanel({
           />
         </div>
       </div>
-      {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
+      {err && <p className="text-xs text-red-600">{err}</p>}
       <div className="flex flex-wrap gap-2">
         <button
           disabled={busy}
@@ -134,14 +134,14 @@ function TodoActionPanel({
         <button
           disabled={busy}
           onClick={() => post("/api/operations/tracking/settle", { domain: item.domain, recordId: item.recordId, status: "暂挂", statusNote }, "已暂挂")}
-          className="h-8 rounded-lg border border-gray-200 px-3 text-sm text-gray-600 transition hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
+          className="h-8 rounded-lg border border-gray-200 px-3 text-sm text-gray-600 transition hover:bg-gray-100 disabled:opacity-50"
         >
           暂挂
         </button>
         <button
           disabled={busy}
           onClick={() => post("/api/operations/tracking/settle", { domain: item.domain, recordId: item.recordId, status: "取消", statusNote }, "已取消")}
-          className="h-8 rounded-lg border border-gray-200 px-3 text-sm text-gray-600 transition hover:bg-gray-100 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
+          className="h-8 rounded-lg border border-gray-200 px-3 text-sm text-gray-600 transition hover:bg-gray-100 disabled:opacity-50"
         >
           取消
         </button>
@@ -168,8 +168,8 @@ function RenewalActionPanel({
   const [err, setErr] = useState<string | null>(null);
 
   const inputCls =
-    "h-8 w-full rounded-lg border border-gray-200 px-2 text-sm outline-none transition focus:border-[#3370ff] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
-  const labelCls = "mb-1 block text-xs text-gray-500 dark:text-gray-400";
+    "h-8 w-full rounded-lg border border-gray-200 px-2 text-sm outline-none transition focus:border-[#3370ff]";
+  const labelCls = "mb-1 block text-xs text-gray-500";
   const btnCls =
     "h-8 rounded-lg bg-[#3370ff] px-3 text-sm text-white transition hover:bg-[#2b5fe3] disabled:opacity-50";
 
@@ -206,8 +206,8 @@ function RenewalActionPanel({
   }
 
   return (
-    <div className="w-full max-w-2xl space-y-3 rounded-lg bg-amber-50/60 px-4 py-3 dark:bg-amber-950/20">
-      <p className="text-xs text-amber-600 dark:text-amber-400">
+    <div className="w-full max-w-2xl space-y-3 rounded-lg bg-amber-50/60 px-4 py-3">
+      <p className="text-xs text-amber-600">
         提交后写入《潮海-客户盘点》1.1目标（类型：跟进续约，关联当前客户）；未提交前该提醒仅在待办列表展示，不写表格
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -235,7 +235,7 @@ function RenewalActionPanel({
           <input type="date" value={planDue} onChange={(e) => setPlanDue(e.target.value)} className={inputCls} />
         </div>
       </div>
-      {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
+      {err && <p className="text-xs text-red-600">{err}</p>}
       <div className="flex flex-wrap gap-2">
         <button disabled={busy} onClick={submit} className={btnCls}>
           写入续约目标
@@ -308,15 +308,15 @@ export default function OperationsTodoPage() {
   if (error) {
     return (
       <div className="mx-auto max-w-6xl px-3 py-6 md:px-8">
-        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400">
+        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
           {error}
-          <p className="mt-1 text-xs text-red-400 dark:text-red-500">常见原因：尚未重新登录（需要重新授权以获得表格访问权限）</p>
+          <p className="mt-1 text-xs text-red-400">常见原因：尚未重新登录（需要重新授权以获得表格访问权限）</p>
         </div>
       </div>
     );
   }
   if (!data) {
-    return <div className="mx-auto max-w-6xl px-8 py-6 text-sm text-gray-400 dark:text-gray-500">加载中…</div>;
+    return <div className="mx-auto max-w-6xl px-8 py-6 text-sm text-gray-400">加载中…</div>;
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -334,14 +334,14 @@ export default function OperationsTodoPage() {
       {/* 我的待办（上方） */}
       <section>
         <div className="mb-5 flex flex-wrap items-center gap-x-3">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-200">我的待办</h1>
+          <h1 className="text-xl font-bold text-gray-900">我的待办</h1>
           {toast && (
-            <span className="rounded-full bg-green-50 px-3 py-1 text-xs text-green-600 dark:bg-green-950/60 dark:text-green-400">
+            <span className="rounded-full bg-green-50 px-3 py-1 text-xs text-green-600">
               {toast}
             </span>
           )}
         </div>
-        <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+        <p className="mb-4 text-sm text-gray-500">
           来自《潮海-客户盘点》四张跟进表：负责人是我且未完成的计划，按预计完成排序；合同 3 个月内到期的客户以「续约提醒」条目置顶，点击「处理」可在本页直接填写跟进或标记完成
         </p>
 
@@ -361,7 +361,7 @@ export default function OperationsTodoPage() {
               className={`h-8 rounded-full px-4 text-sm transition ${
                 filter === key
                   ? "bg-[#3370ff] text-white"
-                  : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700 dark:hover:bg-gray-700"
+                  : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
               }`}
             >
               {label}
@@ -369,10 +369,10 @@ export default function OperationsTodoPage() {
           ))}
         </div>
 
-        <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-800">
+        <div className="-mx-2 overflow-x-auto rounded-xl border border-gray-200 bg-white px-2">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-800/60 dark:text-gray-400">
+              <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs text-gray-500">
                 <th className="px-4 py-3 font-medium">客户</th>
                 <th className="px-4 py-3 font-medium">类型</th>
                 <th className="px-4 py-3 font-medium">计划内容</th>
@@ -383,7 +383,7 @@ export default function OperationsTodoPage() {
             <tbody>
               {items.length === 0 && !(showRenewals && data.renewals.length > 0) && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-gray-400 dark:text-gray-500">
+                  <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
                     当前筛选条件下没有待办 🎉
                   </td>
                 </tr>
@@ -393,23 +393,23 @@ export default function OperationsTodoPage() {
                     const key = `renewal-${r.customerRecordId}`;
                     return (
                       <Fragment key={key}>
-                        <tr className="whitespace-nowrap border-b border-gray-50 bg-amber-50/40 transition hover:bg-amber-50/60 dark:border-gray-700 dark:bg-amber-950/20 dark:hover:bg-amber-950/30">
-                          <td className="px-4 py-3 text-gray-800 dark:text-gray-200">{r.customerShort ?? r.customerName}</td>
+                        <tr className="whitespace-nowrap border-b border-gray-50 bg-amber-50/40 transition hover:bg-amber-50/60">
+                          <td className="px-4 py-3 text-gray-800">{r.customerShort ?? r.customerName}</td>
                           <td className="px-4 py-3">
-                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">续约提醒</span>
+                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-600">续约提醒</span>
                           </td>
-                          <td className="max-w-md truncate px-4 py-3 text-gray-700 dark:text-gray-300">
+                          <td className="max-w-md truncate px-4 py-3 text-gray-700">
                             合同 {r.expiryDate} 到期{renewalDaysText(r.daysLeft)}，请跟进续约
                           </td>
                           <td className="px-4 py-3">
                             {r.daysLeft < 0 ? (
-                              <span className="font-medium text-red-600 dark:text-red-400">{r.expiryDate}（已到期）</span>
+                              <span className="font-medium text-red-600">{r.expiryDate}（已到期）</span>
                             ) : (
                               <span
                                 className={
                                   r.daysLeft <= 30
-                                    ? "font-medium text-amber-600 dark:text-amber-400"
-                                    : "text-gray-700 dark:text-gray-300"
+                                    ? "font-medium text-amber-600"
+                                    : "text-gray-700"
                                 }
                               >
                                 {r.expiryDate}
@@ -426,7 +426,7 @@ export default function OperationsTodoPage() {
                           </td>
                         </tr>
                         {openKey === key && (
-                          <tr className="border-b border-gray-50 dark:border-gray-700">
+                          <tr className="border-b border-gray-50">
                             <td colSpan={5} className="px-4 py-3">
                               <RenewalActionPanel item={r} onDone={handleActionDone} />
                             </td>
@@ -439,17 +439,17 @@ export default function OperationsTodoPage() {
                 const key = `${t.domain}-${t.recordId}`;
                 return (
                   <Fragment key={key}>
-                    <tr className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60 dark:border-gray-700 dark:hover:bg-gray-800/60">
-                      <td className="px-4 py-3 text-gray-800 dark:text-gray-200">{t.customerName ?? "—"}</td>
+                    <tr className="whitespace-nowrap border-b border-gray-50 transition hover:bg-gray-50/60">
+                      <td className="px-4 py-3 text-gray-800">{t.customerName ?? "—"}</td>
                       <td className="px-4 py-3">
-                        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">{t.domainLabel}</span>
+                        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-600">{t.domainLabel}</span>
                       </td>
-                      <td className="max-w-md truncate px-4 py-3 text-gray-700 dark:text-gray-300">{t.plan ?? "—"}</td>
+                      <td className="max-w-md truncate px-4 py-3 text-gray-700">{t.plan ?? "—"}</td>
                       <td className="px-4 py-3">
                         {isOverdue(t.dueDate) ? (
-                          <span className="font-medium text-red-600 dark:text-red-400">{fmtDate(t.dueDate)}（超期）</span>
+                          <span className="font-medium text-red-600">{fmtDate(t.dueDate)}（超期）</span>
                         ) : (
-                          <span className={t.dueDate ? "text-gray-700 dark:text-gray-300" : "text-amber-600 dark:text-amber-400"}>{fmtDate(t.dueDate)}</span>
+                          <span className={t.dueDate ? "text-gray-700" : "text-amber-600"}>{fmtDate(t.dueDate)}</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -462,7 +462,7 @@ export default function OperationsTodoPage() {
                       </td>
                     </tr>
                     {openKey === key && (
-                      <tr className="border-b border-gray-50 dark:border-gray-700">
+                      <tr className="border-b border-gray-50">
                         <td colSpan={5} className="px-4 py-3">
                           <TodoActionPanel item={t} onDone={handleActionDone} />
                         </td>
@@ -476,7 +476,7 @@ export default function OperationsTodoPage() {
         </div>
         </section>
 
-      <div className="my-8 border-t border-gray-100 dark:border-gray-800" />
+      <div className="my-8 border-t border-gray-100" />
 
       {/* 全部客户（下方） */}
       <CustomerListSection refreshKey={customerRefreshKey} />

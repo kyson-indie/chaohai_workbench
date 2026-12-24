@@ -52,10 +52,10 @@ assert(
   !rootLayout.includes('festive-theme') && !rootLayout.includes('"theme-" + festive'),
   '根布局防闪烁脚本不再恢复节日主题类',
 );
-// 暗夜模式防闪烁逻辑保留，不能误删
+// 暗夜模式也已在后续需求 7242111734 中移除，根布局不再有任何主题初始化脚本
 assert(
-  rootLayout.includes('classList.add("dark")'),
-  '暗夜模式防闪烁脚本保留未受影响',
+  !rootLayout.includes('classList.add("dark")'),
+  '暗夜模式初始化脚本已按需求 7242111734 移除',
 );
 
 // ---------- 5. 其余代码无残留引用 ----------
